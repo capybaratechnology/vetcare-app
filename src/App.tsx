@@ -22,6 +22,7 @@ import {
   TableBody,
   TableContainer,
   InputAdornment,
+  Tooltip,
 } from '@mui/material';
 import Pets from '@mui/icons-material/Pets';
 import Add from '@mui/icons-material/Add';
@@ -40,6 +41,8 @@ import ArrowBack from '@mui/icons-material/ArrowBack';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import MenuIcon from '@mui/icons-material/Menu';
+import MenuOpenIcon from '@mui/icons-material/MenuOpen';
+import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import Schedule from '@mui/icons-material/Schedule';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
@@ -54,6 +57,7 @@ import {
   validPhone,
   TIMEZONE,
   slotTimes,
+  freeTimes,
   dayHours,
   hoursSummary,
   duplicateGroups,
@@ -72,6 +76,7 @@ import Settings from './Settings';
 import MergeClients from './MergeClients';
 import MonthCalendar, { type DayCount } from './MonthCalendar';
 import { ClientPicker, PetPicker } from './Pickers';
+import NextVisit, { type NextVisitDraft } from './NextVisit';
 import ClientPets, { blankPet, petToDraft, type PetDraft } from './ClientPets';
 import { ColorModeToggle, setForcedLight } from './colorMode';
 import Services from './Services';
@@ -152,6 +157,22 @@ export default function App() {
   const [clinic, setClinic] = useState<Clinic>(DEFAULT_CLINIC);
   const [clinicLoaded, setClinicLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Desktop sidebar reduced to icons; remembered per browser.
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('vetcare-sidebar') === 'collapsed';
+    } catch {
+      return false;
+    }
+  });
+  const toggleSidebar = () => {
+    setCollapsed(!collapsed);
+    try {
+      localStorage.setItem('vetcare-sidebar', collapsed ? 'open' : 'collapsed');
+    } catch {
+      // Not saved; the choice still applies until the page is closed.
+    }
+  };
   const [mergePhone, setMergePhone] = useState('');
   // Charge dialog: undefined = closed, null = walk-in sale, string = appointment being charged.
   const [charging, setCharging] = useState<string | null | undefined>(undefined);
@@ -487,6 +508,9 @@ export default function App() {
   const activeServices = data.services
     .filter((s) => s.active)
     .sort((a, b) => a.sort - b.sort);
+  // Service suggested for the next appointment, if the clinic still offers it.
+  const nextReason = (name: string) =>
+    (activeServices.find((s) => s.name === name) || activeServices[0])?.name || '';
   const recordFor = (appointmentId: string) =>
     data.medical_records.find((r) => r.appointment_id === appointmentId);
   const appointmentLabel = (id: string) => {
@@ -654,6 +678,15 @@ export default function App() {
       delete row.id;
       delete row.created_at;
       delete row.author_id;
+      // Next appointment requested in the consultation or control form; checked before saving anything.
+      const next = row.next as NextVisitDraft | undefined;
+      delete row.next;
+      if (next) {
+        if (!next.day || !next.time || !next.reason)
+          throw Error('Completa la fecha, la hora y el motivo de la próxima cita.');
+        if (!freeTimes(next.day, clinic.hours, data.appointments).includes(next.time))
+          throw Error('El horario de la próxima cita ya no está disponible. Elige otro.');
+      }
       if (form.table === 'pets' && !row.client_id)
         throw Error('Elige el cliente responsable.');
       if (
@@ -798,6 +831,35 @@ export default function App() {
         );
         return;
       } else await persist(form.table, row, form.id);
+      if (next) {
+        const visit = {
+          pet_id: row.pet_id,
+          starts_at: zonedISO(next.day, next.time),
+          reason: next.reason,
+          status: 'confirmed',
+          source: 'staff',
+        };
+        try {
+          await persist('appointments', visit);
+        } catch (e) {
+          // The record is already saved: continue in the appointment form so a retry does not duplicate it.
+          open('appointments', { pet_id: row.pet_id, ...next });
+          setFormError(
+            'El registro se guardó, pero la próxima cita no: ' + errText(e),
+          );
+          return;
+        }
+        setForm(null);
+        setSnack(
+          'Registro guardado. Próxima cita: ' +
+            dateLabel(next.day) +
+            ' ' +
+            next.time +
+            '.' +
+            (demo ? ' Se restablece al recargar.' : ''),
+        );
+        return;
+      }
       setForm(null);
       setSnack(
         demo
@@ -1220,18 +1282,32 @@ export default function App() {
       {nav
         .filter((x) => canAccess(role, x.label))
         .map(({ Icon, label }) => (
-          <button
-            className={'nav-item ' + (page === label ? 'active' : '')}
-            key={label}
-            onClick={() => {
-              setMenuOpen(false);
-              navigate(label);
-            }}
-          >
-            <Icon />
-            {label}
-          </button>
+          <Tooltip key={label} title={collapsed ? label : ''} placement="right">
+            <button
+              className={'nav-item ' + (page === label ? 'active' : '')}
+              onClick={() => {
+                setMenuOpen(false);
+                navigate(label);
+              }}
+            >
+              <Icon />
+              <span className="nav-label">{label}</span>
+            </button>
+          </Tooltip>
         ))}
+      {/* Static page (public/guia.html) in a new tab, so unsaved work stays open. */}
+      <Tooltip title={collapsed ? 'Guía de uso' : ''} placement="right">
+        <a
+          className="nav-item"
+          href={'/guia.html?rol=' + role}
+          target="_blank"
+          rel="noopener"
+          onClick={() => setMenuOpen(false)}
+        >
+          <MenuBookOutlined />
+          <span className="nav-label">Guía de uso</span>
+        </a>
+      </Tooltip>
       <div className="sidebar-help">
         <HealthAndSafetyOutlined />
         <p>Cada ficha cuenta una historia.</p>
@@ -1256,8 +1332,8 @@ export default function App() {
     </>
   );
   return (
-    <div className="app-shell">
-      <aside className="sidebar">{sidebarContent}</aside>
+    <div className={'app-shell' + (collapsed ? ' sidebar-collapsed' : '')}>
+      <aside className="sidebar" id="sidebar">{sidebarContent}</aside>
       <Drawer
         className="mobile-menu"
         anchor="left"
@@ -1286,6 +1362,17 @@ export default function App() {
           >
             <MenuIcon />
           </IconButton>
+          <Tooltip title={collapsed ? 'Desplegar menú' : 'Plegar menú'}>
+            <IconButton
+              className="collapse-button"
+              aria-label={collapsed ? 'Desplegar menú' : 'Plegar menú'}
+              aria-expanded={!collapsed}
+              aria-controls="sidebar"
+              onClick={toggleSidebar}
+            >
+              {collapsed ? <MenuIcon /> : <MenuOpenIcon />}
+            </IconButton>
+          </Tooltip>
           <span className="topbar-title">
             <span className="topbar-clinic">{clinic.name} /</span>{' '}
             <span className="muted">{page}</span>
@@ -2058,6 +2145,16 @@ export default function App() {
                     'text',
                     false,
                   )}
+                  <NextVisit
+                    value={form.values.next as NextVisitDraft | undefined}
+                    onChange={(next) => setValue('next', next)}
+                    suggestedDay=""
+                    suggestedReason={nextReason('Control de tratamiento')}
+                    reasons={activeServices.map((s) => s.name)}
+                    today={today}
+                    hours={clinic.hours}
+                    appointments={data.appointments}
+                  />
                   <Alert severity="info">
                     Las consultas se conservan como historial. Para corregir una
                     observación, agrega una nueva entrada.
@@ -2087,6 +2184,22 @@ export default function App() {
                     { value: 'active', label: 'En seguimiento' },
                     { value: 'completed', label: 'Completado' },
                   ])}
+                  {!form.id && (
+                    <NextVisit
+                      value={form.values.next as NextVisitDraft | undefined}
+                      onChange={(next) => setValue('next', next)}
+                      suggestedDay={(form.values.next_due as string) || ''}
+                      suggestedReason={nextReason(
+                        form.values.kind === 'Vacuna'
+                          ? 'Vacunación'
+                          : 'Control de tratamiento',
+                      )}
+                      reasons={activeServices.map((s) => s.name)}
+                      today={today}
+                      hours={clinic.hours}
+                      appointments={data.appointments}
+                    />
+                  )}
                 </>
               )}
             </div>

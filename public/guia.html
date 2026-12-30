@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="es" data-role="admin">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1a6e">
+<title>Guía de uso del sistema</title>
+<link rel="icon" href="/icon.svg">
+<script>
+// Same saved theme as the app; the role comes from the menu link (?rol=…).
+try{var t=localStorage.getItem('vetcare-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}
+var r=new URLSearchParams(location.search).get('rol');if(['admin','vet','reception'].indexOf(r)>=0)document.documentElement.dataset.role=r;
+</script>
+<style>
+:root{color-scheme:light;--bg:#fafafc;--surface:#fff;--text:#25293d;--muted:#616474;--line:#e2e3e9;--brand:#0b1a6e;--soft:#e8eaf3;--on-brand:#fff;--pend-bg:#fdd9b8;--pend:#4a1f00;--done-bg:#cfe9d8;--done:#035a24;--warn-bg:#fff0e3;--warn-line:#f17f1f}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11131b;--surface:#1a1c27;--text:#d5d6de;--muted:#a4a6ae;--line:#333438;--brand:#9aa9ff;--soft:#292b35;--on-brand:#11131b;--pend-bg:#543f2a;--pend:#ffc59a;--done-bg:#28402f;--done:#9fe0b9;--warn-bg:#3a2a1c;--warn-line:#e1802f}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--warn-line);outline-offset:2px}
+.top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px 28px;background:var(--surface);border-bottom:1px solid var(--line)}
+.top>b{font-size:1.1rem;color:var(--brand)}
+.roles{display:flex;gap:4px;padding:4px;background:var(--soft);border-radius:10px}
+.roles button{border:0;border-radius:7px;padding:7px 14px;background:none;color:var(--text);font:inherit;font-size:.9rem;cursor:pointer}
+.roles button[aria-pressed=true]{background:var(--brand);color:var(--on-brand);font-weight:600}
+.tools{display:flex;gap:18px;align-items:center;margin-left:auto;font-size:.9rem}
+.tools button{border:1px solid var(--line);border-radius:8px;padding:7px 14px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.layout{display:grid;grid-template-columns:230px minmax(0,760px);gap:56px;max-width:1120px;margin:0 auto;padding:36px 28px 80px}
+nav{position:sticky;top:96px;align-self:start;max-height:calc(100vh - 120px);overflow-y:auto;font-size:.92rem}
+nav a{display:block;padding:6px 10px;border-radius:7px;color:var(--text);text-decoration:none}
+nav a:hover{background:var(--soft)}
+nav p{margin:18px 10px 4px;color:var(--muted);font-size:.84rem;font-weight:600}
+nav p:first-child{margin-top:0}
+h1{margin:0 0 8px;font-size:2.1rem;line-height:1.2;letter-spacing:-.02em}
+h2{margin:0 0 10px;font-size:1.5rem;line-height:1.3;letter-spacing:-.01em;color:var(--brand)}
+h3{margin:26px 0 6px;font-size:1.06rem}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 14px;padding-left:24px}
+li{margin-bottom:6px}
+section{padding:36px 0 22px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0;padding-top:22px}
+.lead,.muted{color:var(--muted)}
+.ui{padding:1px 7px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-weight:600;font-size:.92em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.chip{display:inline-block;padding:1px 10px;border-radius:20px;font-size:.88em;font-weight:600}
+.pend{background:var(--pend-bg);color:var(--pend)}
+.done{background:var(--done-bg);color:var(--done)}
+.shot{display:block;width:fit-content;max-width:100%;margin:12px 0 20px}
+.shot img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
+.note{margin:16px 0;padding:12px 16px;border-radius:9px;background:var(--soft)}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line)}
+.scroll{overflow-x:auto;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{color:var(--muted);font-weight:600}
+dt{margin-top:16px;font-weight:600}
+dd{margin:3px 0 0}
+[data-role=admin] [data-roles]:not([data-roles~=admin]),
+[data-role=vet] [data-roles]:not([data-roles~=vet]),
+[data-role=reception] [data-roles]:not([data-roles~=reception]){display:none}
+@media (max-width:860px){
+ .top{padding:10px 16px}
+ .roles{order:3;width:100%}
+ .roles button{flex:1;padding:7px 4px}
+ .layout{display:block;padding:22px 16px 60px}
+ nav{position:static;max-height:none;margin-bottom:26px;padding:14px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);columns:2;column-gap:8px}
+ nav p{break-after:avoid}
+ html{scroll-padding-top:124px}
+ h1{font-size:1.7rem}
+}
+@media print{
+ :root,:root[data-theme=dark]{color-scheme:light;--bg:#fff;--surface:#fff;--text:#111;--muted:#444;--line:#bbb;--brand:#0b1a6e;--soft:#f1f2f7;--warn-bg:#fff;--pend-bg:#fdd9b8;--pend:#4a1f00;--done-bg:#cfe9d8;--done:#035a24}
+ .top,nav{display:none}
+ .layout{display:block;max-width:none;padding:0}
+ body{font-size:10.5pt}
+ h2,h3{break-after:avoid}
+ .note,tr,dd,.shot{break-inside:avoid}
+ .shot img{max-height:11cm;width:auto}
+ section{padding:18px 0 8px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <b>Guía de uso</b>
+ <div class="roles" role="group" aria-label="Ver la guía según el perfil">
+  <button type="button" data-set="admin">Administrador</button>
+  <button type="button" data-set="reception">Recepcionista</button>
+  <button type="button" data-set="vet">Veterinario</button>
+ </div>
+ <div class="tools">
+  <button type="button" id="print">Imprimir o guardar PDF</button>
+  <a href="/#Resumen">Ir al sistema</a>
+ </div>
+</header>
+<div class="layout">
+<nav aria-label="Contenido de la guía">
+ <p>Para empezar</p>
+ <a href="#ingreso">Ingresar y moverse</a>
+ <a href="#permisos">Qué puede hacer cada perfil</a>
+ <a href="#dia">Tu día de trabajo</a>
+ <p>Atención</p>
+ <a href="#resumen">Resumen</a>
+ <a href="#citas">Citas</a>
+ <a href="#web">Reservas web y WhatsApp</a>
+ <a href="#clientes">Clientes</a>
+ <a href="#mascotas">Mascotas</a>
+ <a href="#historial" data-roles="admin vet">Historial médico</a>
+ <a href="#controles" data-roles="admin vet">Vacunas y tratamientos</a>
+ <p data-roles="admin reception">Dinero</p>
+ <a href="#caja" data-roles="admin reception">Caja</a>
+ <a href="#gastos" data-roles="admin reception">Gastos</a>
+ <a href="#reportes" data-roles="admin">Reportes</a>
+ <p data-roles="admin">Administración</p>
+ <a href="#servicios" data-roles="admin">Servicios</a>
+ <a href="#configuracion" data-roles="admin">Configuración</a>
+ <a href="#usuarios" data-roles="admin">Usuarios</a>
+ <p>Ayuda</p>
+ <a href="#problemas">Problemas frecuentes</a>
+</nav>
+<main>
+<h1>
+ <span data-roles="admin">Guía para administradores</span>
+ <span data-roles="reception">Guía para recepcionistas</span>
+ <span data-roles="vet">Guía para veterinarios</span>
+</h1>
+<p class="lead">Aquí ves solo lo que corresponde a este perfil. Para consultar otro, cámbialo en la parte superior.</p>
+<p class="muted">Las imágenes usan datos ficticios y marcan en rojo dónde pulsar. Toca una para verla en grande.</p>
+
+<section id="ingreso">
+ <h2>Ingresar y moverse</h2>
+ <ol>
+  <li>En la página de la clínica, pulsa <b class="ui">Acceso del equipo</b>.
+   <a class="shot" href="/guia/ingreso-acceso.webp" target="_blank" rel="noopener"><img src="/guia/ingreso-acceso.webp" width="1280" height="480" loading="lazy" alt="Página pública con el botón Acceso del equipo marcado"></a>
+  </li>
+  <li>Escribe el correo y la contraseña de tu cuenta.</li>
+  <li>Pulsa <b class="ui">Ingresar al sistema</b>. Se abre <b>Resumen</b>.
+   <a class="shot" href="/guia/ingreso-login.webp" target="_blank" rel="noopener"><img src="/guia/ingreso-login.webp" width="462" height="476" loading="lazy" alt="Formulario de inicio de sesión con correo y contraseña"></a>
+  </li>
+ </ol>
+   <a class="shot" data-roles="admin" href="/guia/ingreso-panel-admin.webp" target="_blank" rel="noopener"><img src="/guia/ingreso-panel-admin.webp" width="1280" height="960" loading="lazy" alt="Panel del administrador: menú a la izquierda, modo oscuro y cerrar sesión arriba a la derecha"></a>
+   <a class="shot" data-roles="reception" href="/guia/ingreso-panel-reception.webp" target="_blank" rel="noopener"><img src="/guia/ingreso-panel-reception.webp" width="1280" height="960" loading="lazy" alt="Panel de recepción: menú a la izquierda, modo oscuro y cerrar sesión arriba a la derecha"></a>
+   <a class="shot" data-roles="vet" href="/guia/ingreso-panel-vet.webp" target="_blank" rel="noopener"><img src="/guia/ingreso-panel-vet.webp" width="1280" height="960" loading="lazy" alt="Panel del veterinario: menú a la izquierda, modo oscuro y cerrar sesión arriba a la derecha"></a>
+ <ul>
+  <li><b>Menú:</b> está a la izquierda. Para ganar espacio, pulsa el botón que está junto al nombre de la clínica: quedan solo los iconos y, al pasar el cursor, se ve el nombre. Púlsalo otra vez para desplegarlo. En el celular, ábrelo con el botón de tres líneas.</li>
+  <li><b>Modo claro u oscuro:</b> botón de sol o luna, arriba a la derecha.</li>
+  <li><b>Cerrar sesión:</b> último botón de arriba a la derecha. Hazlo siempre que uses un equipo compartido.</li>
+  <li><b>Cambios de otros:</b> las citas, clientes, mascotas y fichas que registra el resto del equipo aparecen solos, sin recargar.</li>
+ </ul>
+ <p class="note">El sistema necesita internet. Si se corta la conexión, no se guarda nada hasta que vuelva.</p>
+</section>
+
+<section id="permisos">
+ <h2>Qué puede hacer cada perfil</h2>
+ <p>El menú muestra únicamente los módulos de tu perfil.</p>
+ <div class="scroll"><table>
+  <thead><tr><th>Módulo</th><th>Administrador</th><th>Recepcionista</th><th>Veterinario</th></tr></thead>
+  <tbody>
+   <tr><td>Resumen, Citas, Clientes, Mascotas</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+   <tr><td>Historial médico</td><td>Sí</td><td>No</td><td>Sí</td></tr>
+   <tr><td>Vacunas y tratamientos</td><td>Sí</td><td>No</td><td>Sí</td></tr>
+   <tr><td>Caja y Gastos</td><td>Sí</td><td>Sí</td><td>No</td></tr>
+   <tr><td>Reportes, Servicios, Configuración, Usuarios</td><td>Sí</td><td>No</td><td>No</td></tr>
+  </tbody>
+ </table></div>
+ <p class="muted">En el sistema, el perfil de recepcionista se llama «Recepción».</p>
+</section>
+
+<section id="dia">
+ <h2>Tu día de trabajo</h2>
+ <div data-roles="reception">
+  <ol>
+   <li><b>Al llegar,</b> cuenta el efectivo y abre la caja en <a href="#caja">Caja</a>.</li>
+   <li><b>Revisa la agenda</b> del día en Resumen.</li>
+   <li><b>Cuando llame o llegue un cliente,</b> búscalo en <a href="#clientes">Clientes</a>. Si es nuevo, regístralo con su mascota y agenda la <a href="#citas">cita</a>.</li>
+   <li><b>Al terminar la atención,</b> confirma que la cita figure como <span class="chip done">Atendida</span> y pulsa <b class="ui">Cobrar</b>.</li>
+   <li><b>Si pagas algo de la clínica,</b> regístralo en <a href="#gastos">Gastos</a> en ese momento.</li>
+   <li><b>Antes de irte,</b> revisa «Pendientes de cobro», cuenta el efectivo y cierra la caja.</li>
+  </ol>
+ </div>
+ <div data-roles="vet">
+  <ol>
+   <li><b>Al llegar,</b> revisa en Resumen la agenda de hoy y los próximos controles.</li>
+   <li><b>Antes de cada paciente,</b> pulsa su nombre en la agenda para leer su ficha: alergias, consultas y vacunas.</li>
+   <li><b>Al atenderlo,</b> pulsa <b class="ui">Atender</b> y confirma. Se abre el formulario de la <a href="#historial">consulta</a>.</li>
+   <li><b>Si aplicaste una vacuna o iniciaste un tratamiento,</b> regístralo en <a href="#controles">Vacunas y tratamientos</a> con la fecha del próximo control.</li>
+   <li><b>Antes de irte,</b> busca en la agenda citas con <b class="ui">Falta registrar consulta</b> y complétalas.</li>
+  </ol>
+  <p>El cobro lo hace recepción o administración: la cita les aparece como pendiente apenas la marcas como atendida.</p>
+ </div>
+ <div data-roles="admin">
+  <h3>La primera vez</h3>
+  <ol>
+   <li>Completa nombre, logo, dirección y horario en <a href="#configuracion">Configuración</a>.</li>
+   <li>Revisa los servicios y ponles precio en <a href="#servicios">Servicios</a>.</li>
+   <li>Crea las cuentas del equipo en <a href="#usuarios">Usuarios</a>.</li>
+  </ol>
+  <h3>Cada día</h3>
+  <ol>
+   <li>Revisa la agenda en Resumen.</li>
+   <li>En <a href="#caja">Caja</a>, comprueba las diferencias en «Cierres anteriores» y las citas pendientes de cobro.</li>
+   <li>En <a href="#clientes">Clientes</a>, une las fichas repetidas si aparece el aviso.</li>
+  </ol>
+  <h3>Cada mes</h3>
+  <ol>
+   <li>Mira ingresos, gastos y resultado en <a href="#reportes">Reportes</a>, con «Mes anterior».</li>
+   <li>Desactiva las cuentas de quienes ya no trabajan en la clínica.</li>
+  </ol>
+ </div>
+</section>
+
+<section id="resumen">
+ <h2>Resumen</h2>
+ <p>Es la pantalla de inicio. Muestra:</p>
+ <ul>
+  <li>Cuántas citas hay hoy y el total de mascotas y clientes.</li>
+  <li data-roles="admin vet">Los controles pendientes y los tres más próximos. Pulsa uno para abrir la ficha del paciente.</li>
+  <li>La agenda de hoy, con los mismos botones que en Citas.</li>
+ </ul>
+ <p>Desde aquí puedes pulsar <b class="ui">Nueva cita</b>, o <b class="ui">Ver agenda</b> para ir al día completo.</p>
+   <a class="shot" data-roles="admin vet" href="/guia/resumen-admin.webp" target="_blank" rel="noopener"><img src="/guia/resumen-admin.webp" width="1036" height="760" loading="lazy" alt="Pantalla Resumen con Nueva cita y Ver agenda marcados"></a>
+   <a class="shot" data-roles="reception" href="/guia/resumen-reception.webp" target="_blank" rel="noopener"><img src="/guia/resumen-reception.webp" width="1036" height="760" loading="lazy" alt="Pantalla Resumen con Nueva cita y Ver agenda marcados"></a>
+</section>
+
+<section id="citas">
+ <h2>Citas</h2>
+ <p>El calendario muestra en cada día cuántas citas están <span class="chip pend">Pendiente</span> y cuántas <span class="chip done">Atendida</span>. Los días atenuados son los que la clínica no atiende.</p>
+ <h3>Agendar una cita</h3>
+ <ol>
+  <li>Toca el día en el calendario.
+   <a class="shot" href="/guia/citas-calendario.webp" target="_blank" rel="noopener"><img src="/guia/citas-calendario.webp" width="1036" height="900" loading="lazy" alt="Calendario del mes con un día marcado"></a>
+  </li>
+  <li>En un bloque «Disponible», pulsa <b class="ui">Agendar</b>.
+   <a class="shot" href="/guia/citas-agendar.webp" target="_blank" rel="noopener"><img src="/guia/citas-agendar.webp" width="960" height="420" loading="lazy" alt="Horarios del día con el botón Agendar marcado"></a>
+  </li>
+  <li>Escribe el nombre de la mascota, del dueño o su teléfono y elígela en la lista.
+   <a class="shot" href="/guia/citas-buscar-mascota.webp" target="_blank" rel="noopener"><img src="/guia/citas-buscar-mascota.webp" width="600" height="425" loading="lazy" alt="Formulario de nueva cita con el resultado de la búsqueda marcado"></a>
+  </li>
+  <li>Revisa fecha, hora y motivo, y pulsa <b class="ui">Guardar</b>.
+   <a class="shot" href="/guia/citas-guardar.webp" target="_blank" rel="noopener"><img src="/guia/citas-guardar.webp" width="600" height="425" loading="lazy" alt="Formulario de nueva cita completo con Guardar marcado"></a>
+  </li>
+ </ol>
+ <p class="note">La mascota debe estar registrada antes. Cada cita ocupa un bloque de 30 minutos y solo cabe una por bloque.</p>
+ <h3>Marcar una cita como atendida</h3>
+ <ol>
+  <li>Pulsa <b class="ui">Atender</b> en la cita.
+   <a class="shot" href="/guia/citas-atender.webp" target="_blank" rel="noopener"><img src="/guia/citas-atender.webp" width="960" height="430" loading="lazy" alt="Agenda del día con el botón Atender marcado"></a>
+  </li>
+  <li>Pulsa <b class="ui">Confirmar</b>.
+   <a class="shot" data-roles="admin vet" href="/guia/citas-confirmar-admin.webp" target="_blank" rel="noopener"><img src="/guia/citas-confirmar-admin.webp" width="600" height="213" loading="lazy" alt="Confirmación para marcar la cita como atendida"></a>
+   <a class="shot" data-roles="reception" href="/guia/citas-confirmar-reception.webp" target="_blank" rel="noopener"><img src="/guia/citas-confirmar-reception.webp" width="600" height="213" loading="lazy" alt="Confirmación para marcar la cita como atendida"></a>
+  </li>
+  <li data-roles="admin vet">Completa la consulta en el formulario que se abre.</li>
+  <li data-roles="reception">La cita queda lista para cobrar. La consulta médica la registra el veterinario.</li>
+ </ol>
+ <p data-roles="admin vet">Si cierras el formulario sin guardar, la cita mostrará <b class="ui">Falta registrar consulta</b>. Púlsalo para completarla después.</p>
+   <a class="shot" data-roles="admin vet" href="/guia/citas-falta.webp" target="_blank" rel="noopener"><img src="/guia/citas-falta.webp" width="934" height="166" loading="lazy" alt="Cita atendida con el botón Falta registrar consulta marcado"></a>
+ <h3>Reprogramar o cancelar</h3>
+   <a class="shot" href="/guia/citas-reprogramar.webp" target="_blank" rel="noopener"><img src="/guia/citas-reprogramar.webp" width="960" height="330" loading="lazy" alt="Cita con el lápiz para reprogramar y la X para cancelar marcados"></a>
+ <ul>
+  <li><b>Reprogramar:</b> pulsa el lápiz, elige otra fecha u hora y guarda. También puedes cambiar el motivo.
+   <a class="shot" href="/guia/citas-reprogramar-form.webp" target="_blank" rel="noopener"><img src="/guia/citas-reprogramar-form.webp" width="600" height="365" loading="lazy" alt="Formulario para cambiar la fecha, la hora o el motivo"></a>
+  </li>
+  <li><b>Cancelar:</b> pulsa la X y confirma. El horario queda libre y la cita pasa a «Canceladas», al final del día.
+   <a class="shot" href="/guia/citas-cancelar.webp" target="_blank" rel="noopener"><img src="/guia/citas-cancelar.webp" width="531" height="189" loading="lazy" alt="Confirmación para cancelar la cita"></a>
+  </li>
+ </ul>
+ <p class="note warn">Una cita atendida o cancelada no se puede volver a poner pendiente. Si te equivocaste, agenda una nueva.</p>
+ <h3>Buscar una cita</h3>
+ <p>Escribe la mascota, el cliente o el motivo en el buscador. El calendario cuenta solo las citas que coinciden.</p>
+   <a class="shot" href="/guia/citas-buscar.webp" target="_blank" rel="noopener"><img src="/guia/citas-buscar.webp" width="1036" height="560" loading="lazy" alt="Buscador de citas con el nombre Luna"></a>
+</section>
+
+<section id="web">
+ <h2>Reservas web y WhatsApp</h2>
+ <h3>Reservas desde la página pública</h3>
+ <p>Los clientes pueden reservar solos con <b class="ui">Reservar cita</b>. La cita entra directo a la agenda, confirmada y con la etiqueta «Reserva web».</p>
+   <a class="shot" href="/guia/web-reservar.webp" target="_blank" rel="noopener"><img src="/guia/web-reservar.webp" width="1280" height="480" loading="lazy" alt="Página pública con el botón Reservar cita marcado"></a>
+   <a class="shot" href="/guia/web-asistente.webp" target="_blank" rel="noopener"><img src="/guia/web-asistente.webp" width="600" height="691" loading="lazy" alt="Asistente de reservas en el paso de elegir día y hora"></a>
+ <ul>
+  <li>Se puede reservar con al menos 2 horas de anticipación y hasta 60 días.</li>
+  <li>Cada reserva web crea una ficha nueva, aunque el cliente ya exista. Únelas desde <a href="#clientes">Clientes</a>.</li>
+ </ul>
+ <h3>Recordatorio por WhatsApp</h3>
+ <p>El sistema envía un recordatorio cerca de una hora antes de la cita, solo si la cita está pendiente y el cliente lo autorizó. No tienes que hacer nada. En Citas verás su estado:</p>
+ <div class="scroll"><table>
+  <thead><tr><th>Estado</th><th>Qué significa</th></tr></thead>
+  <tbody>
+   <tr><td>Sin autorización</td><td>El cliente no aceptó recordatorios. Si los quiere, márcalo en su ficha.</td></tr>
+   <tr><td>Pendiente</td><td>Aún no llega la hora de enviarlo.</td></tr>
+   <tr><td>En proceso</td><td>Se está enviando.</td></tr>
+   <tr><td>Aceptado por WhatsApp</td><td>El servicio recibió el mensaje. No asegura que el cliente lo haya leído.</td></tr>
+   <tr><td>Error de envío</td><td>No se envió. Revisa el número y avisa al cliente por otro medio.</td></tr>
+   <tr><td>Revisar envío</td><td>No se sabe si salió. Compruébalo en el WhatsApp de la clínica.</td></tr>
+   <tr><td>Omitido</td><td>No se envió porque la cita se canceló, venció o se retiró la autorización.</td></tr>
+  </tbody>
+ </table></div>
+ <p>Las respuestas de los clientes llegan al WhatsApp de la clínica, no a este sistema.</p>
+</section>
+
+<section id="clientes">
+ <h2>Clientes</h2>
+ <h3>Registrar un cliente con su mascota</h3>
+ <ol>
+  <li>Búscalo primero por nombre, correo o teléfono, para no repetirlo.</li>
+  <li>Pulsa <b class="ui">Nuevo cliente</b>.
+   <a class="shot" href="/guia/clientes-lista.webp" target="_blank" rel="noopener"><img src="/guia/clientes-lista.webp" width="1036" height="760" loading="lazy" alt="Lista de clientes con el buscador y Nuevo cliente marcados"></a>
+  </li>
+  <li>Escribe su nombre y su teléfono con código de país, por ejemplo <b>+51987654321</b>.</li>
+  <li>Pregúntale si acepta recordatorios por WhatsApp y marca la casilla solo si dice que sí.</li>
+  <li>Completa los datos de la mascota. Con <b class="ui">Agregar otra mascota</b> sumas más.
+   <a class="shot" href="/guia/clientes-nuevo.webp" target="_blank" rel="noopener"><img src="/guia/clientes-nuevo.webp" width="960" height="701" loading="lazy" alt="Formulario de cliente con Agregar otra mascota y Guardar marcados"></a>
+  </li>
+  <li>Pulsa <b class="ui">Guardar</b>.</li>
+ </ol>
+ <p>Si dejas una mascota nueva sin nombre, no se guarda.</p>
+ <h3>Corregir datos</h3>
+ <p>Pulsa el lápiz del cliente. En la misma pantalla puedes cambiar sus datos y los de sus mascotas, o agregar otra.</p>
+   <a class="shot" href="/guia/clientes-editar.webp" target="_blank" rel="noopener"><img src="/guia/clientes-editar.webp" width="960" height="416" loading="lazy" alt="Lista de clientes con el lápiz de edición marcado"></a>
+ <h3>Unir fichas repetidas</h3>
+ <p>Cuando dos fichas tienen el mismo celular aparece «Posible duplicado».</p>
+ <ol>
+  <li>Pulsa <b class="ui">Unir</b>.
+   <a class="shot" href="/guia/clientes-unir.webp" target="_blank" rel="noopener"><img src="/guia/clientes-unir.webp" width="1036" height="760" loading="lazy" alt="Aviso de fichas repetidas y botón Unir marcado"></a>
+  </li>
+  <li>Elige la ficha que se conserva. Las mascotas, citas, consultas, controles y cobros de las otras pasan a ella.</li>
+  <li>Deja marcada la opción de unir mascotas si son la misma, con igual nombre y especie.</li>
+  <li>Pulsa <b class="ui">Unir fichas</b>.
+   <a class="shot" href="/guia/clientes-unir-elegir.webp" target="_blank" rel="noopener"><img src="/guia/clientes-unir-elegir.webp" width="600" height="613" loading="lazy" alt="Ventana para elegir la ficha que se conserva"></a>
+  </li>
+ </ol>
+ <p class="note warn">Unir fichas no se puede deshacer. Un mismo celular puede ser de dos personas de una familia: confirma antes que sean el mismo cliente.</p>
+</section>
+
+<section id="mascotas">
+ <h2>Mascotas</h2>
+ <p>Busca por nombre de la mascota, especie, raza o dueño.</p>
+   <a class="shot" href="/guia/mascotas-lista.webp" target="_blank" rel="noopener"><img src="/guia/mascotas-lista.webp" width="1036" height="760" loading="lazy" alt="Lista de mascotas con Nueva mascota, el lápiz y Ver ficha marcados"></a>
+ <ul>
+  <li><b class="ui">Nueva mascota</b> registra una mascota de un cliente que ya existe.
+   <a class="shot" href="/guia/mascotas-nueva.webp" target="_blank" rel="noopener"><img src="/guia/mascotas-nueva.webp" width="600" height="683" loading="lazy" alt="Formulario de nueva mascota"></a>
+  </li>
+  <li>El lápiz corrige sus datos: peso, raza, fecha de nacimiento, alergias.</li>
+  <li><b class="ui">Ver ficha</b> abre los datos del paciente y de su responsable. Con <b class="ui">Agendar una visita</b> creas una cita para esa mascota.
+   <a class="shot" data-roles="admin vet" href="/guia/mascotas-ficha-clinica.webp" target="_blank" rel="noopener"><img src="/guia/mascotas-ficha-clinica.webp" width="510" height="980" loading="lazy" alt="Ficha del paciente con datos, historia clínica y vacunas"></a>
+   <a class="shot" data-roles="reception" href="/guia/mascotas-ficha-reception.webp" target="_blank" rel="noopener"><img src="/guia/mascotas-ficha-reception.webp" width="510" height="620" loading="lazy" alt="Ficha del paciente con el botón Agendar una visita marcado"></a>
+  </li>
+ </ul>
+ <p data-roles="admin vet">En la ficha también están las alergias, todas las consultas y las vacunas y tratamientos.</p>
+ <p data-roles="reception">La historia clínica no se muestra en tu perfil. Si un cliente la pide, solicítala al veterinario o al administrador, que pueden imprimirla.</p>
+</section>
+
+<section id="historial" data-roles="admin vet">
+ <h2>Historial médico</h2>
+ <p>Lista a los pacientes con consultas, del más reciente al más antiguo. Puedes buscar por mascota, dueño, diagnóstico u observaciones. Pulsa un paciente para ver su historia.</p>
+ <h3>Registrar una consulta</h3>
+ <p>Lo mejor es hacerlo desde la cita, con <b class="ui">Atender</b>: la mascota, la fecha y la cita quedan completas. Si vino sin cita, usa <b class="ui">Nueva consulta</b>.</p>
+   <a class="shot" href="/guia/historial-lista.webp" target="_blank" rel="noopener"><img src="/guia/historial-lista.webp" width="1036" height="593" loading="lazy" alt="Historial médico con el botón Nueva consulta marcado"></a>
+ <ol>
+  <li>Revisa la fecha, que no puede ser futura, y anota el peso si lo tomaste.</li>
+  <li>Escribe el diagnóstico o evaluación.</li>
+  <li>Detalla observaciones, indicaciones y evolución.</li>
+  <li>Si el paciente debe volver, marca <b class="ui">Agendar próxima cita</b> y elige fecha, hora y motivo. Solo aparecen las horas libres.</li>
+  <li>Pulsa <b class="ui">Guardar</b>.
+   <a class="shot" href="/guia/historial-consulta.webp" target="_blank" rel="noopener"><img src="/guia/historial-consulta.webp" width="600" height="793" loading="lazy" alt="Formulario de consulta con la próxima cita y Guardar marcados"></a>
+  </li>
+ </ol>
+ <p class="note warn">Las consultas no se editan ni se borran. Revisa antes de guardar. Para corregir algo, agrega una consulta nueva que lo aclare.</p>
+ <p>El peso de la consulta queda en esa consulta. Para actualizar el peso de la ficha, edita la mascota.</p>
+ <h3>Imprimir o guardar la historia en PDF</h3>
+ <ol>
+  <li>Abre la ficha del paciente y pulsa <b class="ui">PDF</b>.
+   <a class="shot" href="/guia/historial-pdf.webp" target="_blank" rel="noopener"><img src="/guia/historial-pdf.webp" width="510" height="620" loading="lazy" alt="Ficha del paciente con el botón PDF marcado"></a>
+  </li>
+  <li>En la ventana de impresión, elige tu impresora o «Guardar como PDF».</li>
+ </ol>
+</section>
+
+<section id="controles" data-roles="admin vet">
+ <h2>Vacunas y tratamientos</h2>
+ <h3>Registrar un control</h3>
+ <ol>
+  <li>Pulsa <b class="ui">Nuevo control</b> y elige la mascota.
+   <a class="shot" href="/guia/controles-lista.webp" target="_blank" rel="noopener"><img src="/guia/controles-lista.webp" width="1036" height="599" loading="lazy" alt="Lista de controles con Nuevo control marcado"></a>
+  </li>
+  <li>Indica si es vacuna o tratamiento y escribe su nombre.</li>
+  <li>Pon la fecha de aplicación o inicio y la del próximo control, si corresponde.</li>
+  <li>Anota dosis, lote, frecuencia y observaciones.</li>
+  <li>Para dejar reservada la visita, marca <b class="ui">Agendar próxima cita</b>. Propone la fecha del próximo control; elige la hora y el motivo.</li>
+  <li>Deja el estado en «En seguimiento» y guarda.
+   <a class="shot" href="/guia/controles-nuevo.webp" target="_blank" rel="noopener"><img src="/guia/controles-nuevo.webp" width="600" height="815" loading="lazy" alt="Formulario de nuevo control con la próxima cita marcada"></a>
+  </li>
+ </ol>
+ <h3>Dar seguimiento</h3>
+ <ul>
+  <li>La lista se ordena por fecha del próximo control. Las fechas vencidas aparecen resaltadas.</li>
+  <li>Cuando el paciente cumpla el control, pulsa el lápiz y cambia el estado a «Completado». Si toca otra dosis, registra un control nuevo.
+   <a class="shot" href="/guia/controles-editar.webp" target="_blank" rel="noopener"><img src="/guia/controles-editar.webp" width="960" height="317" loading="lazy" alt="Lista de controles con el lápiz marcado"></a>
+   <a class="shot" href="/guia/controles-completar.webp" target="_blank" rel="noopener"><img src="/guia/controles-completar.webp" width="600" height="623" loading="lazy" alt="Control con el estado Completado y Guardar marcados"></a>
+  </li>
+ </ul>
+ <p class="note">El sistema no avisa al cliente de los próximos controles. Los recordatorios de WhatsApp son solo para citas: marca «Agendar próxima cita» para que lo reciba.</p>
+</section>
+
+<section id="caja" data-roles="admin reception">
+ <h2>Caja</h2>
+ <p>Para cobrar, la caja debe estar abierta. Solo hay una caja a la vez para toda la clínica.</p>
+ <h3>Abrir la caja</h3>
+ <ol>
+  <li>Cuenta el efectivo con el que empiezas.</li>
+  <li>Escríbelo en «Efectivo inicial» y pulsa <b class="ui">Abrir caja</b>.
+   <a class="shot" href="/guia/caja-abrir.webp" target="_blank" rel="noopener"><img src="/guia/caja-abrir.webp" width="960" height="102" loading="lazy" alt="Caja cerrada con el efectivo inicial y Abrir caja marcado"></a>
+  </li>
+ </ol>
+ <h3>Cobrar</h3>
+ <ol>
+  <li>En «Pendientes de cobro», pulsa <b class="ui">Cobrar</b> en la cita. Para una venta sin cita, usa <b class="ui">Nuevo cobro</b>.
+   <a class="shot" href="/guia/caja-pendientes.webp" target="_blank" rel="noopener"><img src="/guia/caja-pendientes.webp" width="1036" height="700" loading="lazy" alt="Caja abierta con Nuevo cobro y Cobrar marcados"></a>
+  </li>
+  <li>Revisa servicio, cantidad y precio. Con <b class="ui">Agregar servicio</b> sumas otros; «Otro concepto» sirve para lo que no está en la lista.</li>
+  <li>Elige el medio de pago y escribe el descuento en soles, si hay.</li>
+  <li>Si paga en efectivo, escribe el monto recibido para ver el vuelto.
+   <a class="shot" href="/guia/caja-cobrar.webp" target="_blank" rel="noopener"><img src="/guia/caja-cobrar.webp" width="900" height="581" loading="lazy" alt="Cobro con dos servicios, pago en efectivo y vuelto"></a>
+  </li>
+  <li>Pulsa <b class="ui">Cobrar</b>. Se abre el recibo, que puedes imprimir.
+   <a class="shot" href="/guia/caja-recibo.webp" target="_blank" rel="noopener"><img src="/guia/caja-recibo.webp" width="444" height="428" loading="lazy" alt="Recibo interno con el botón Imprimir marcado"></a>
+  </li>
+ </ol>
+ <p>Cada cobro usa un solo medio de pago. Las citas pendientes se muestran durante 30 días.</p>
+ <p class="note">El recibo es un comprobante interno. No reemplaza a la boleta ni a la factura.</p>
+ <h3>Anular un cobro</h3>
+ <p>En «Cobros de esta caja», pulsa <b class="ui">Anular</b> y escribe el motivo. El recibo queda marcado como anulado y deja de sumar. Si era de una cita, vuelve a quedar pendiente de cobro.</p>
+   <a class="shot" href="/guia/caja-anular.webp" target="_blank" rel="noopener"><img src="/guia/caja-anular.webp" width="960" height="209" loading="lazy" alt="Cobros de la caja con el botón Anular marcado"></a>
+   <a class="shot" href="/guia/caja-anular-motivo.webp" target="_blank" rel="noopener"><img src="/guia/caja-anular-motivo.webp" width="444" height="253" loading="lazy" alt="Ventana para escribir el motivo de la anulación"></a>
+ <p class="note warn">Revisa los cobros antes de cerrar la caja. Después del cierre ya no aparecen en esta pantalla para anularlos o reimprimirlos.</p>
+ <h3>Cerrar la caja</h3>
+ <ol>
+  <li>Pulsa <b class="ui">Cerrar caja</b>.</li>
+  <li>Cuenta el efectivo y escríbelo en «Efectivo contado». Verás la diferencia al instante.</li>
+  <li>Si no cuadra, vuelve a contar y revisa cobros y gastos. Si la diferencia sigue, explícala en «Observaciones».</li>
+  <li>Confirma con <b class="ui">Cerrar caja</b>.
+   <a class="shot" href="/guia/caja-cerrar.webp" target="_blank" rel="noopener"><img src="/guia/caja-cerrar.webp" width="444" height="379" loading="lazy" alt="Cierre de caja con efectivo contado y diferencia en cero"></a>
+  </li>
+ </ol>
+ <p>Efectivo esperado = efectivo inicial + cobros en efectivo − gastos en efectivo. Yape, Plin, tarjeta y transferencia no cuentan en el arqueo.</p>
+ <p data-roles="admin">En «Cierres anteriores» ves los últimos 15 cierres con lo esperado, lo contado y la diferencia. Esta tabla solo la ve el administrador.</p>
+   <a class="shot" data-roles="admin" href="/guia/caja-cierres.webp" target="_blank" rel="noopener"><img src="/guia/caja-cierres.webp" width="960" height="186" loading="lazy" alt="Tabla de cierres anteriores"></a>
+</section>
+
+<section id="gastos" data-roles="admin reception">
+ <h2>Gastos</h2>
+ <ol>
+  <li>Pulsa <b class="ui">Nuevo gasto</b>.
+   <a class="shot" href="/guia/gastos-lista.webp" target="_blank" rel="noopener"><img src="/guia/gastos-lista.webp" width="1036" height="475" loading="lazy" alt="Gastos del mes con Nuevo gasto marcado"></a>
+  </li>
+  <li>Indica fecha, categoría, descripción, monto y medio de pago.</li>
+  <li>Pulsa <b class="ui">Guardar gasto</b>.
+   <a class="shot" href="/guia/gastos-nuevo.webp" target="_blank" rel="noopener"><img src="/guia/gastos-nuevo.webp" width="600" height="465" loading="lazy" alt="Formulario de gasto completo"></a>
+  </li>
+ </ol>
+ <ul>
+  <li>Si es en efectivo y la caja está abierta, se descuenta de esa caja.</li>
+  <li>Si la caja está cerrada, el gasto se registra sin afectar el arqueo.</li>
+  <li>Cambia el mes en la parte superior para ver gastos anteriores y su total.</li>
+ </ul>
+ <p>Los gastos no se editan: si hay un error, pulsa <b class="ui">Anular</b>, escribe el motivo y regístralo otra vez.</p>
+   <a class="shot" href="/guia/gastos-anular.webp" target="_blank" rel="noopener"><img src="/guia/gastos-anular.webp" width="1036" height="443" loading="lazy" alt="Lista de gastos con el botón Anular marcado"></a>
+ <p data-roles="reception">Solo puedes anular gastos en efectivo de la caja que está abierta. Para los demás, pide ayuda al administrador.</p>
+ <p data-roles="admin">Puedes anular cualquier gasto. Recepción solo anula los de la caja abierta.</p>
+</section>
+
+<section id="reportes" data-roles="admin">
+ <h2>Reportes</h2>
+ <p>Elige un período: hoy, esta semana, este mes, mes anterior o un rango de fechas.</p>
+   <a class="shot" href="/guia/reportes.webp" target="_blank" rel="noopener"><img src="/guia/reportes.webp" width="1036" height="805" loading="lazy" alt="Reportes con los períodos marcados y los totales"></a>
+ <ul>
+  <li><b>Ingresos:</b> total cobrado, ya con descuentos.</li>
+  <li><b>Gastos:</b> total de gastos registrados.</li>
+  <li><b>Resultado:</b> ingresos menos gastos.</li>
+  <li><b>Ticket promedio:</b> ingreso promedio por cobro.</li>
+ </ul>
+ <p>Debajo está el detalle por medio de pago, categoría de gasto, servicio y día. Los cobros y gastos anulados no se cuentan.</p>
+ <p class="note">El detalle por servicio muestra los montos antes del descuento, por eso puede sumar más que «Ingresos». El detalle por día abarca hasta 62 días.</p>
+</section>
+
+<section id="servicios" data-roles="admin">
+ <h2>Servicios</h2>
+ <p>Esta lista define los motivos de cita, los precios al cobrar y lo que se ve en la página pública.</p>
+ <ol>
+  <li>Pulsa <b class="ui">Nuevo servicio</b>, o el lápiz para editar uno.
+   <a class="shot" href="/guia/servicios-lista.webp" target="_blank" rel="noopener"><img src="/guia/servicios-lista.webp" width="1036" height="640" loading="lazy" alt="Lista de servicios con Nuevo servicio y el lápiz marcados"></a>
+  </li>
+  <li>Completa nombre, categoría, precio y descripción.</li>
+  <li>Marca las opciones que correspondan y guarda.
+   <a class="shot" href="/guia/servicios-form.webp" target="_blank" rel="noopener"><img src="/guia/servicios-form.webp" width="600" height="607" loading="lazy" alt="Formulario de servicio con sus opciones"></a>
+  </li>
+ </ol>
+ <div class="scroll"><table>
+  <thead><tr><th>Opción</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+   <tr><td>Precio variable</td><td>El monto final se decide al cobrar, como en una cirugía. El precio indicado es el mínimo de referencia.</td></tr>
+   <tr><td>Mostrar en la página pública</td><td>Los visitantes ven el servicio, siempre sin precio.</td></tr>
+   <tr><td>Se puede reservar en línea</td><td>Aparece como opción al reservar por la web.</td></tr>
+   <tr><td>Activo</td><td>Desmárcalo para retirar un servicio. No se elimina.</td></tr>
+  </tbody>
+ </table></div>
+ <p>Si cambias el nombre, las citas ya registradas conservan el anterior.</p>
+</section>
+
+<section id="configuracion" data-roles="admin">
+ <h2>Configuración</h2>
+ <ul>
+  <li><b>Logo:</b> imagen PNG, JPG o WebP de hasta 1 MB.</li>
+  <li><b>Nombre y dirección:</b> aparecen en la página pública, en los recibos y en el recordatorio de WhatsApp.
+   <a class="shot" href="/guia/configuracion-datos.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-datos.webp" width="720" height="400" loading="lazy" alt="Logo, nombre y dirección de la clínica"></a>
+  </li>
+  <li><b>Horario de atención:</b> marca los días que atienden y la hora de apertura y cierre. La última cita empieza 30 minutos antes del cierre.
+   <a class="shot" href="/guia/configuracion-horario.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-horario.webp" width="720" height="624" loading="lazy" alt="Horario de atención por día con Guardar cambios marcado"></a>
+  </li>
+ </ul>
+ <p>Pulsa <b class="ui">Guardar cambios</b> al terminar.</p>
+ <p class="note">Cambiar el horario no mueve ni cancela las citas ya agendadas. Si vas a cerrar un día, revisa antes su agenda. El horario es semanal: no hay un calendario de feriados.</p>
+</section>
+
+<section id="usuarios" data-roles="admin">
+ <h2>Usuarios</h2>
+ <h3>Crear una cuenta</h3>
+ <ol>
+  <li>Pulsa <b class="ui">Nuevo usuario</b>.
+   <a class="shot" href="/guia/usuarios-lista.webp" target="_blank" rel="noopener"><img src="/guia/usuarios-lista.webp" width="1036" height="760" loading="lazy" alt="Pantalla Usuarios con Nuevo usuario marcado"></a>
+  </li>
+  <li>Escribe nombre, correo y una contraseña inicial de al menos 6 caracteres.</li>
+  <li>Elige el perfil y guarda.
+   <a class="shot" href="/guia/usuarios-nuevo.webp" target="_blank" rel="noopener"><img src="/guia/usuarios-nuevo.webp" width="600" height="591" loading="lazy" alt="Formulario de nuevo usuario completo"></a>
+  </li>
+  <li>Entrega la contraseña en persona. El sistema no envía correos.</li>
+ </ol>
+ <h3>Cambiar o retirar el acceso</h3>
+ <ul>
+  <li><b>Editar:</b> puedes cambiar el nombre, el perfil y si la cuenta está activa.
+   <a class="shot" href="/guia/usuarios-acciones.webp" target="_blank" rel="noopener"><img src="/guia/usuarios-acciones.webp" width="960" height="320" loading="lazy" alt="Lista de usuarios con el lápiz y el interruptor marcados"></a>
+  </li>
+  <li><b>Desactivar:</b> hazlo cuando alguien deje la clínica. Pierde el acceso de inmediato y se conserva lo que registró.
+   <a class="shot" href="/guia/usuarios-desactivar.webp" target="_blank" rel="noopener"><img src="/guia/usuarios-desactivar.webp" width="600" height="213" loading="lazy" alt="Confirmación para desactivar una cuenta"></a>
+  </li>
+ </ul>
+ <p>No puedes desactivar tu propia cuenta ni cambiar tu propio perfil.</p>
+ <p class="note">El correo y la contraseña de una cuenta existente no se cambian desde esta pantalla. Pídelo a quien da soporte técnico al sistema.</p>
+</section>
+
+<section id="problemas">
+ <h2>Problemas frecuentes</h2>
+ <dl>
+  <dt>No puedo iniciar sesión</dt>
+  <dd>Revisa el correo, las mayúsculas de la contraseña y tu conexión. <span data-roles="vet reception">Si continúa, pide al administrador que confirme que tu cuenta está activa.</span><span data-roles="admin">Si olvidaste la contraseña, contacta a soporte técnico.</span></dd>
+  <dt>«Ese horario ya está ocupado»</dt>
+  <dd>Otra cita, quizá una reserva web, tomó el bloque. Elige otro.</dd>
+  <dt>«Ese horario está fuera del horario de atención»</dt>
+  <dd>La clínica no atiende a esa hora. <span data-roles="vet reception">El horario lo define el administrador.</span><span data-roles="admin">Puedes cambiarlo en <a href="#configuracion">Configuración</a>.</span></dd>
+  <dt>«Usa el formato internacional»</dt>
+  <dd>El teléfono debe llevar + y código de país, por ejemplo +51987654321.</dd>
+  <dt>No encuentro la mascota al agendar</dt>
+  <dd>Aún no está registrada. Agrégala desde <a href="#clientes">Clientes</a> o <a href="#mascotas">Mascotas</a>.</dd>
+  <dt data-roles="admin reception">El botón Cobrar está desactivado o aparece «Abre la caja antes de cobrar»</dt>
+  <dd data-roles="admin reception">La caja está cerrada. Ábrela en <a href="#caja">Caja</a>.</dd>
+  <dt data-roles="vet reception">No veo un módulo en el menú</dt>
+  <dd data-roles="vet reception">Tu perfil no tiene acceso. Consulta con el administrador si lo necesitas.</dd>
+  <dt>«Necesitas conexión para continuar»</dt>
+  <dd>Revisa el internet y vuelve a intentar. Lo que no se guardó antes del corte debe registrarse de nuevo.</dd>
+ </dl>
+</section>
+</main>
+</div>
+<script>
+var root=document.documentElement,buttons=[].slice.call(document.querySelectorAll('[data-set]'));
+function setRole(role){root.dataset.role=role;buttons.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.set===role))})}
+buttons.forEach(function(b){b.addEventListener('click',function(){setRole(b.dataset.set);history.replaceState(null,'','?rol='+b.dataset.set+location.hash)})});
+setRole(root.dataset.role);
+document.getElementById('print').addEventListener('click',function(){
+ // Images load as you scroll: fetch the visible role's before printing.
+ var shots=[].slice.call(document.querySelectorAll('.shot img')).filter(function(i){return i.offsetParent});
+ Promise.all(shots.map(function(i){i.loading='eager';return i.decode().catch(function(){})})).then(function(){window.print()});
+});
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ import {
   validPhone,
   slotsForDay,
   slotTimes,
+  freeTimes,
   hoursSummary,
   DEFAULT_HOURS,
   demoData,
@@ -22,6 +23,21 @@ test('clinic timezone is used instead of the device timezone', () => {
     localDate(new Date('2026-09-07T02:00:00Z'), 'America/Lima'),
     '2026-09-06',
   );
+});
+test('the next appointment only offers free, future blocks', () => {
+  // 2099-09-07 is a Monday; times are clinic-local.
+  const at = (t: string) => zonedISO('2099-09-07', t);
+  const free = freeTimes(
+    '2099-09-07',
+    DEFAULT_HOURS,
+    [
+      { starts_at: at('10:00').replace('.000Z', '+00:00'), status: 'confirmed' },
+      { starts_at: at('10:30'), status: 'cancelled' },
+    ],
+    new Date(at('09:30')).getTime(),
+  );
+  assert.deepEqual(free.slice(0, 2), ['10:30', '11:00']);
+  assert.deepEqual(freeTimes('2099-09-06', DEFAULT_HOURS, []), []);
 });
 test('phone numbers require international E.164 format', () => {
   assert.equal(validPhone('+51987654321'), true);

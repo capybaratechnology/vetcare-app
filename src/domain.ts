@@ -93,6 +93,23 @@ export function slotTimes(day: string, hours: Hours) {
   const h = dayHours(day, hours);
   return h ? HALF_HOURS.filter((t) => t >= h.open && t < h.close) : [];
 }
+// Blocks the staff can still book that day: not past and without an active appointment.
+export function freeTimes(
+  day: string,
+  hours: Hours,
+  appointments: { starts_at: string; status: string }[],
+  now = Date.now(),
+) {
+  const taken = new Set(
+    appointments
+      .filter((a) => a.status !== 'cancelled')
+      .map((a) => new Date(a.starts_at).getTime()),
+  );
+  return slotTimes(day, hours).filter((t) => {
+    const at = new Date(zonedISO(day, t)).getTime();
+    return at > now && !taken.has(at);
+  });
+}
 export function slotsForDay(day: string, occupied: string[], hours: Hours) {
   return slotTimes(day, hours)
     .map((t) => zonedISO(day, t))

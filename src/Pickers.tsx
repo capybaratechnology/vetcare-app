@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Autocomplete, TextField } from '@mui/material';
 import type { Client, Pet } from './domain';
 // Search-as-you-type selectors for long lists (hundreds of clients or pets).
@@ -7,6 +8,8 @@ const fold = (s: string) =>
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLocaleLowerCase();
+// The list stays closed until this many characters are typed: on focus it would show everything.
+const MIN_CHARS = 2;
 type Option = { id: string; label: string; detail: string; search: string };
 function Picker({
   options,
@@ -24,10 +27,20 @@ function Picker({
   emptyText: string;
 }) {
   const selected = options.find((o) => o.id === value) || null;
+  const [open, setOpen] = useState(false),
+    [input, setInput] = useState('');
+  // With a choice made, the text is its label: wait until it is edited to search again.
+  const searching =
+    input.trim().length >= MIN_CHARS && input !== selected?.label;
   return (
     <Autocomplete
       options={options}
       value={selected}
+      open={open && searching}
+      onOpen={() => setOpen(true)}
+      onClose={() => setOpen(false)}
+      onInputChange={(_e, text) => setInput(text)}
+      forcePopupIcon={false}
       onChange={(_e, o) => onChange(o?.id || '')}
       getOptionLabel={(o) => o.label}
       isOptionEqualToValue={(a, b) => a.id === b.id}
@@ -37,6 +50,7 @@ function Picker({
         return list.filter((o) => words.every((w) => o.search.includes(w))).slice(0, 50);
       }}
       noOptionsText={emptyText}
+      slotProps={{ listbox: { sx: { maxHeight: 280 } } }}
       renderOption={(props, o) => {
         const { key, ...rest } = props as typeof props & { key: string };
         return (
@@ -53,7 +67,7 @@ function Picker({
           {...params}
           label={label}
           required={required && !selected}
-          placeholder="Escribe para buscar…"
+          placeholder={`Escribe al menos ${MIN_CHARS} letras para buscar…`}
           slotProps={{ inputLabel: { ...params.InputLabelProps, shrink: true } }}
         />
       )}
