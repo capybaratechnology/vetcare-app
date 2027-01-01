@@ -10,7 +10,19 @@ import {
 } from '@mui/material';
 import { supabase } from './data';
 import { ClinicLogo, type Clinic } from './clinic';
-import { DAY_NAMES, HALF_HOURS, hoursSummary, type Hours } from './domain';
+import {
+  DAY_NAMES,
+  HALF_HOURS,
+  REMINDER_HOURS,
+  hoursSummary,
+  reminderSummary,
+  type Data,
+  type Hours,
+} from './domain';
+import ColorPalette from './ColorPalette';
+import { setBrand, type BrandColors } from './brand';
+import PageEditor from './PageEditor';
+import ReminderLog from './ReminderLog';
 const LOGO_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -20,21 +32,30 @@ const BUCKET = 'clinic-assets';
 export default function Settings({
   demo,
   clinic,
+  data,
   onChange,
 }: {
   demo: boolean;
   clinic: Clinic;
+  data: Data;
   onChange: (clinic: Clinic) => void;
 }) {
   const [name, setName] = useState(clinic.name),
     [address, setAddress] = useState(clinic.address),
     [hours, setHours] = useState<Hours>(clinic.hours),
+    [reminders, setReminders] = useState(clinic.reminder_hours),
+    [colors, setColors] = useState<BrandColors>({
+      primary: clinic.color_primary ?? null,
+      accent: clinic.color_accent ?? null,
+    }),
     [logo, setLogo] = useState<File | null>(null),
     [preview, setPreview] = useState(clinic.logo_url),
     [removeLogo, setRemoveLogo] = useState(false),
+    [designing, setDesigning] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
+  const full = clinic.plan === 'completo';
   const blob = useRef('');
   // Release the last local preview on unmount, unless demo mode kept it as the logo.
   useEffect(
@@ -42,6 +63,15 @@ export default function Settings({
       if (blob.current && !demo) URL.revokeObjectURL(blob.current);
     },
     [demo],
+  );
+  // Colors are previewed on the whole app; leaving without saving restores the stored ones.
+  useEffect(() => setBrand(colors.primary, colors.accent), [colors]);
+  const stored = useRef(clinic);
+  stored.current = clinic;
+  useEffect(
+    () => () =>
+      setBrand(stored.current.color_primary, stored.current.color_accent),
+    [],
   );
   function pick(file?: File) {
     setError('');
@@ -71,6 +101,15 @@ export default function Settings({
       );
     // Only send hours when they changed, so the form still works before the hours migration.
     const hoursChanged = JSON.stringify(hours) !== JSON.stringify(clinic.hours);
+    const remindersChanged =
+      reminderSummary(reminders) !== reminderSummary(clinic.reminder_hours);
+    const palette = {
+      color_primary: colors.primary,
+      color_accent: colors.accent,
+    };
+    const colorsChanged =
+      colors.primary !== (clinic.color_primary ?? null) ||
+      colors.accent !== (clinic.color_accent ?? null);
     setBusy(true);
     try {
       let logo_url = removeLogo ? null : clinic.logo_url;
@@ -80,7 +119,7 @@ export default function Settings({
       } else {
         if (logo) {
           // A new file name per upload avoids stale cached logos.
-          const path = 'logo-' + Date.now() + '.' + LOGO_TYPES[logo.type];
+          const path = clinic.id + '/logo-' + Date.now() + '.' + LOGO_TYPES[logo.type];
           const { error: uploadError } = await supabase!.storage
             .from(BUCKET)
             .upload(path, logo, { contentType: logo.type });
@@ -90,9 +129,15 @@ export default function Settings({
             .data.publicUrl;
         }
         const { error: saveError } = await supabase!
-          .from('clinic_settings')
-          .update({ ...next, logo_url, ...(hoursChanged ? { hours } : {}) })
-          .eq('id', true);
+          .from('clinics')
+          .update({
+            ...next,
+            logo_url,
+            ...(hoursChanged ? { hours } : {}),
+            ...(remindersChanged ? { reminder_hours: reminders } : {}),
+            ...(colorsChanged ? palette : {}),
+          })
+          .eq('id', clinic.id);
         if (saveError)
           throw Error(
             saveError.code === '42501'
@@ -103,7 +148,14 @@ export default function Settings({
         if (previous && clinic.logo_url !== logo_url)
           await supabase!.storage.from(BUCKET).remove([previous]);
       }
-      onChange({ ...next, logo_url, hours });
+      onChange({
+        ...clinic,
+        ...next,
+        ...palette,
+        logo_url,
+        hours,
+        reminder_hours: reminders,
+      });
       setLogo(null);
       setRemoveLogo(false);
       setPreview(logo_url);
@@ -115,6 +167,7 @@ export default function Settings({
     }
   }
   return (
+    <>
     <section className="panel settings-panel">
       <form onSubmit={save}>
         <div className="settings-logo">
@@ -169,13 +222,35 @@ export default function Settings({
           />
         </div>
         <p className="muted">
-          El nombre y la dirección aparecen en la página pública y en el
-          recordatorio de WhatsApp.
+          {full
+            ? 'El nombre y la dirección aparecen en la página pública y en el recordatorio de WhatsApp.'
+            : 'El nombre y la dirección aparecen en los recibos y en la historia clínica.'}
         </p>
+        {full && clinic.slug && (
+          <p className="muted">
+            Tu página de reservas, para compartir con tus clientes:{' '}
+            <a href={'/c/' + clinic.slug} target="_blank" rel="noopener">
+              {location.origin}/c/{clinic.slug}
+            </a>
+          </p>
+        )}
+        {full && (
+          <>
+            <h2 className="settings-subtitle">Página web</h2>
+            <p className="muted">
+              Elige entre 5 diseños y cambia la foto principal y los textos de
+              tu página pública escribiendo directamente sobre ella.
+            </p>
+            <Button variant="outlined" onClick={() => setDesigning(true)}>
+              Diseñar página web
+            </Button>
+          </>
+        )}
+        <ColorPalette value={colors} onChange={setColors} />
         <h2 className="settings-subtitle">Horario de atención</h2>
         <p className="muted">
           Define los días y horas en que se pueden agendar citas de 30
-          minutos, desde el panel y desde la página pública. La última cita
+          minutos. La última cita
           empieza 30 minutos antes del cierre. Las citas ya agendadas no se
           modifican.
         </p>
@@ -236,6 +311,71 @@ export default function Settings({
           })}
         </div>
         <p className="muted">Resumen: {hoursSummary(hours)}</p>
+        {full ? (
+          <>
+        <h2 className="settings-subtitle">Recordatorios por WhatsApp</h2>
+        <p className="muted">
+          Marca cuántas horas antes de la cita se avisa al cliente. Puedes
+          elegir varias: se envía un mensaje por cada una, solo a quienes lo
+          autorizaron.
+        </p>
+        {!demo &&
+          (clinic.whatsapp === null ? (
+            <Alert severity="warning" sx={{ my: 1 }}>
+              Tu clínica todavía no tiene un número de WhatsApp conectado, así
+              que no se envían recordatorios.{' '}
+              <a href="/contacto.html" target="_blank" rel="noopener">
+                Contactar a VetCare
+              </a>
+            </Alert>
+          ) : (
+            clinic.whatsapp?.phone && (
+              <p className="muted">
+                Los mensajes salen del número {clinic.whatsapp.phone}. Para
+                cambiarlo, contacta a VetCare.
+              </p>
+            )
+          ))}
+        <div className="reminder-options">
+          {REMINDER_HOURS.map((h) => (
+            <FormControlLabel
+              key={h}
+              control={
+                <Checkbox
+                  checked={reminders.includes(h)}
+                  onChange={(e) =>
+                    setReminders((all) =>
+                      e.target.checked
+                        ? [...all, h].sort((a, b) => b - a)
+                        : all.filter((x) => x !== h),
+                    )
+                  }
+                />
+              }
+              label={h + (h === 1 ? ' hora antes' : ' horas antes')}
+            />
+          ))}
+        </div>
+        <p className="muted">
+          {reminders.length
+            ? 'Hasta ' +
+              reminders.length +
+              (reminders.length === 1 ? ' mensaje' : ' mensajes') +
+              ' por cita: ' +
+              reminderSummary(reminders) +
+              '. Los de 3 horas o más que caigan entre las 21:00 y las 07:00 salen a las 07:00.'
+            : 'Sin marcar ninguna, no se envían recordatorios.'}
+        </p>
+          </>
+        ) : (
+          <p className="muted">
+            Los recordatorios por WhatsApp y la página de reservas están en el
+            plan Completo.{' '}
+            <a href="/contacto.html?plan=completo" target="_blank" rel="noopener">
+              Pedir información
+            </a>
+          </p>
+        )}
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}
@@ -252,5 +392,16 @@ export default function Settings({
         message={notice}
       />
     </section>
+    {designing && (
+      <PageEditor
+        demo={demo}
+        clinic={clinic}
+        data={data}
+        onChange={onChange}
+        onClose={() => setDesigning(false)}
+      />
+    )}
+    {full && <ReminderLog demo={demo} />}
+    </>
   );
 }

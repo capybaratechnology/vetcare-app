@@ -37,12 +37,18 @@ Deno.serve(async (req) => {
       { error: 'Tu sesión no es válida. Vuelve a ingresar.' },
       401,
     );
-  const { data: actor, error: profileError } = await db
-    .from('staff')
-    .select('role,active')
-    .eq('user_id', user.id)
-    .maybeSingle();
-  if (profileError || !actor?.active || actor.role !== 'admin')
+  // Clinic and role the user is acting with; a super user acts as administrator of the clinic entered.
+  const [{ data: members, error: profileError }, { data: superUser }] =
+    await Promise.all([
+      db.rpc('member_of', { p_user: user.id }),
+      db
+        .from('super_admins')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle(),
+    ]);
+  const actor = members?.[0] as { clinic_id: string; role: string } | undefined;
+  if (profileError || (!superUser && actor?.role !== 'admin'))
     return respond(
       { error: 'Solo un administrador activo puede gestionar usuarios' },
       403,
@@ -52,6 +58,68 @@ Deno.serve(async (req) => {
     if (text.length > 5000)
       return respond({ error: 'Solicitud demasiado grande' }, 413);
     const b = JSON.parse(text);
+    if (b.action === 'create_clinic') {
+      if (!superUser)
+        return respond({ error: 'Solo el superusuario puede crear clínicas' }, 403);
+      if (
+        typeof b.clinic !== 'string' ||
+        b.clinic.trim().length < 2 ||
+        b.clinic.length > 80 ||
+        typeof b.slug !== 'string' ||
+        !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.slug) ||
+        b.slug.length < 3 ||
+        b.slug.length > 50 ||
+        !['basico', 'completo'].includes(b.plan) ||
+        typeof b.name !== 'string' ||
+        b.name.trim().length < 2 ||
+        b.name.length > 120 ||
+        typeof b.email !== 'string' ||
+        b.email.length > 254 ||
+        !/^\S+@\S+\.\S+$/.test(b.email) ||
+        typeof b.password !== 'string' ||
+        b.password.length < 10 ||
+        b.password.length > 128
+      )
+        return respond(
+          { error: 'Revisa los datos. La contraseña necesita al menos 10 caracteres.' },
+          400,
+        );
+      const { data: account, error: accountError } =
+        await db.auth.admin.createUser({
+          email: b.email.trim().toLowerCase(),
+          password: b.password,
+          email_confirm: true,
+        });
+      if (accountError || !account.user)
+        return respond(
+          { error: 'No se pudo crear la cuenta. El correo puede estar en uso.' },
+          400,
+        );
+      const { data: id, error } = await db.rpc('create_clinic', {
+        p_actor: user.id,
+        p_name: b.clinic,
+        p_slug: b.slug,
+        p_plan: b.plan,
+        p_admin: account.user.id,
+        p_admin_name: b.name,
+      });
+      if (error) {
+        // Only the account created by this request is removed.
+        await db.auth.admin.deleteUser(account.user.id);
+        return respond(
+          {
+            error:
+              error.code === '23505'
+                ? 'Esa dirección web ya la usa otra clínica.'
+                : 'No se pudo crear la clínica. Vuelve a intentarlo.',
+          },
+          400,
+        );
+      }
+      return respond({ id }, 201);
+    }
+    if (actor?.role !== 'admin')
+      return respond({ error: 'Entra a una clínica para gestionar sus usuarios' }, 403);
     if (b.action === 'list') {
       // Use caller-scoped RLS for listing, even after the administrator check.
       const scoped = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -63,6 +131,7 @@ Deno.serve(async (req) => {
         const { data, error } = await scoped
           .from('staff')
           .select('user_id,name,email,role,active,created_at')
+          .eq('clinic_id', actor.clinic_id)
           .order('created_at')
           .order('user_id')
           .range(offset, offset + 999);
@@ -91,6 +160,7 @@ Deno.serve(async (req) => {
         .from('staff')
         .select('user_id')
         .eq('user_id', b.user_id)
+        .eq('clinic_id', actor.clinic_id)
         .maybeSingle();
       if (lookupError || !existing)
         return respond({ error: 'El usuario no existe en esta clínica' }, 404);

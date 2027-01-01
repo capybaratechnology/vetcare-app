@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1a6e">
+<meta name="description" content="Sistema para clínicas veterinarias: agenda, historia clínica, vacunas y caja. Planes desde S/ 30 al mes.">
+<title>VetCare: sistema para clínicas veterinarias</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/planes/estilo.css">
+</head>
+<body>
+<header><div class="wrap">
+ <a class="logo" href="/planes.html"><img src="/icon.svg" alt="">VetCare</a>
+ <nav aria-label="Principal"><a href="#beneficios">Beneficios</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a><a class="in" href="/#login">Ingresar</a><a class="btn" href="/contacto.html">Contactar</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+ <div class="text">
+  <h1>Tu veterinaria, ordenada desde la primera cita</h1>
+  <div>
+   <p class="lead">Agenda, historias clínicas, vacunas y caja en un solo sistema. Se usa desde el navegador, en la computadora o el celular.</p>
+   <div class="acts"><a class="btn" href="#planes">Ver planes</a><a class="btn alt" href="/contacto.html">Pedir información</a></div>
+  </div>
+ </div>
+ <img class="screen" src="/planes/resumen.webp" width="1280" height="800" alt="Pantalla de resumen con las citas de hoy, mascotas, clientes y controles pendientes">
+</div></section>
+
+<section id="beneficios"><div class="wrap">
+ <div class="row">
+  <div class="text">
+   <h2>Sabes quién viene y qué horas quedan libres</h2>
+   <p>La agenda muestra el día en bloques de 30 minutos, según tu horario de atención. El sistema no deja poner dos citas a la misma hora.</p>
+   <p>Al terminar una consulta puedes dejar agendada la próxima visita sin salir del formulario.</p>
+  </div>
+  <div class="pic"><img src="/planes/citas.webp" width="1036" height="800" loading="lazy" alt="Agenda de un día con citas pendientes y horarios disponibles"></div>
+ </div>
+ <div class="row flip">
+  <div class="text">
+   <h2>La historia de cada mascota, siempre a mano</h2>
+   <p>Consultas, peso, alergias, vacunas y tratamientos quedan en la ficha del paciente. El sistema te muestra los controles que están por vencer.</p>
+   <p>Si el dueño la pide, imprimes la historia clínica o la guardas en PDF.</p>
+  </div>
+  <div class="pic paper"><img src="/planes/ficha.webp" width="510" height="620" loading="lazy" alt="Ficha de una mascota con sus datos e historia clínica"></div>
+ </div>
+ <div class="row">
+  <div class="text">
+   <h2>La caja cuadra al final del día</h2>
+   <p>Registra cobros en efectivo, Yape o Plin, tarjeta y transferencia. Cada cobro genera un recibo interno, y al cerrar comparas lo contado con lo esperado.</p>
+   <p>Los reportes resumen ingresos, gastos y resultado por día, semana o mes.</p>
+  </div>
+  <div class="pic paper"><img src="/planes/recibo.webp" width="444" height="428" loading="lazy" alt="Recibo interno de un cobro"></div>
+ </div>
+</div></section>
+
+<section class="wa"><div class="wrap">
+ <div class="row">
+  <div class="text">
+   <h2>El plan Completo recuerda la cita por ti</h2>
+   <p>El sistema escribe por WhatsApp a los clientes que lo autorizaron. Tú eliges con cuánta anticipación: desde 72 horas hasta 1 hora antes, una o varias veces.</p>
+   <p>En cada cita ves si el mensaje se envió o si hubo un error.</p>
+  </div>
+  <div class="chat">
+   <p class="bubble">Hola Valeria, te recordamos que Luna tiene una cita mañana a las 09:00 en Clínica San Roque. Si necesitas cambiarla, contacta a la clínica.</p>
+   <small>Mensaje de ejemplo con datos ficticios.</small>
+  </div>
+ </div>
+ <div class="row flip">
+  <div class="text">
+   <h2>Tus clientes reservan solos, a cualquier hora</h2>
+   <p>También incluye una página con el nombre, logo, servicios y horario de tu clínica. Desde ahí el cliente elige día y hora, y la cita entra directo a tu agenda.</p>
+  </div>
+  <div class="pic paper"><img src="/guia/web-asistente.webp" width="600" height="691" loading="lazy" alt="Asistente de reservas en el paso de elegir día y hora"></div>
+ </div>
+</div></section>
+
+<section id="planes"><div class="wrap">
+ <h2>Dos planes, según cómo atiendes a tus clientes</h2>
+ <div class="plans">
+  <article class="plan">
+   <h3>Básico</h3>
+   <p class="price">S/ 30 <small>al mes</small></p>
+   <p>Para organizar la clínica por dentro.</p>
+   <ul>
+    <li>Agenda de citas</li>
+    <li>Clientes y mascotas</li>
+    <li>Historia clínica, vacunas y tratamientos</li>
+    <li>Caja, gastos y reportes</li>
+    <li>Accesos para administrador, recepción y veterinario</li>
+    <li class="no">Sin recordatorios por WhatsApp</li>
+    <li class="no">Sin página de reservas</li>
+   </ul>
+   <a class="btn alt" href="/contacto.html?plan=basico">Consultar plan Básico</a>
+  </article>
+  <article class="plan full">
+   <h3>Completo</h3>
+   <p class="price">S/ 60 <small>al mes</small></p>
+   <p>Para que además tus clientes reserven y recuerden sus citas.</p>
+   <ul>
+    <li>Todo lo del plan Básico</li>
+    <li>Recordatorios de citas por WhatsApp</li>
+    <li>Avisos configurables, de 72 horas a 1 hora antes</li>
+    <li>Página de tu clínica con reserva de citas en línea</li>
+    <li>Tu logo, servicios y horario en la página</li>
+   </ul>
+   <a class="btn" href="/contacto.html?plan=completo">Consultar plan Completo</a>
+  </article>
+ </div>
+ <p class="after">No se paga en esta página. Escríbenos, resolvemos tus dudas y coordinamos el inicio.</p>
+</div></section>
+
+<section class="faq" id="preguntas"><div class="wrap">
+ <h2>Preguntas frecuentes</h2>
+ <details><summary>¿Tengo que instalar algo?</summary><p>No. Se abre en el navegador. Si quieres, puedes añadirlo a la pantalla de inicio como una aplicación.</p></details>
+ <details><summary>¿Funciona sin internet?</summary><p>No. Necesita conexión para guardar los registros y comprobar qué horarios están libres.</p></details>
+ <details><summary>¿Todo el equipo ve lo mismo?</summary><p>No. Recepción maneja citas, clientes y caja, pero no ve las historias clínicas. El veterinario ve las historias, pero no la caja. El administrador accede a todo.</p></details>
+ <details><summary>¿El recibo reemplaza a la boleta electrónica?</summary><p>No. Es un comprobante interno. La boleta o factura se emite aparte, con el sistema que ya usas ante la SUNAT.</p></details>
+</div></section>
+
+<section class="end"><div class="wrap">
+ <h2>¿Quieres verlo con tu clínica en mente?</h2>
+ <a class="btn" href="/contacto.html">Contactar</a>
+</div></section>
+</main>
+<footer><div class="wrap">VetCare, sistema para clínicas veterinarias.</div></footer>
+</body>
+</html>

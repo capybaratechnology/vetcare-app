@@ -275,23 +275,27 @@ dd{margin:3px 0 0}
 
 <section id="web">
  <h2>Reservas web y WhatsApp</h2>
+ <p class="note">Las reservas web y los recordatorios están en el plan Completo.</p>
  <h3>Reservas desde la página pública</h3>
- <p>Los clientes pueden reservar solos con <b class="ui">Reservar cita</b>. La cita entra directo a la agenda, confirmada y con la etiqueta «Reserva web».</p>
+ <p>Cada clínica tiene su propia dirección; el administrador la encuentra en Configuración. Los clientes pueden reservar solos con <b class="ui">Reservar cita</b>. La cita entra directo a la agenda, confirmada y con la etiqueta «Reserva web».</p>
    <a class="shot" href="/guia/web-reservar.webp" target="_blank" rel="noopener"><img src="/guia/web-reservar.webp" width="1280" height="480" loading="lazy" alt="Página pública con el botón Reservar cita marcado"></a>
    <a class="shot" href="/guia/web-asistente.webp" target="_blank" rel="noopener"><img src="/guia/web-asistente.webp" width="600" height="691" loading="lazy" alt="Asistente de reservas en el paso de elegir día y hora"></a>
  <ul>
   <li>Se puede reservar con al menos 2 horas de anticipación y hasta 60 días.</li>
+  <li>La página muestra el WhatsApp de la clínica con el botón <b class="ui">Guardar contacto</b>. Al terminar la reserva, el cliente ve desde qué número le llegará el recordatorio y puede guardarlo.
+   <a class="shot" href="/guia/web-contacto.webp" target="_blank" rel="noopener"><img src="/guia/web-contacto.webp" width="600" height="774" loading="lazy" alt="Reserva confirmada con el WhatsApp de la clínica y el botón Guardar contacto"></a>
+  </li>
   <li>Cada reserva web crea una ficha nueva, aunque el cliente ya exista. Únelas desde <a href="#clientes">Clientes</a>.</li>
  </ul>
  <h3>Recordatorio por WhatsApp</h3>
- <p>El sistema envía un recordatorio cerca de una hora antes de la cita, solo si la cita está pendiente y el cliente lo autorizó. No tienes que hacer nada. En Citas verás su estado:</p>
+ <p>El sistema recuerda la cita al cliente con la anticipación que el administrador eligió en Configuración, una o varias veces. Solo se envía si la cita está pendiente y el cliente lo autorizó. No tienes que hacer nada. En Citas verás el estado del último envío, con su fecha y hora:</p>
  <div class="scroll"><table>
   <thead><tr><th>Estado</th><th>Qué significa</th></tr></thead>
   <tbody>
    <tr><td>Sin autorización</td><td>El cliente no aceptó recordatorios. Si los quiere, márcalo en su ficha.</td></tr>
    <tr><td>Pendiente</td><td>Aún no llega la hora de enviarlo.</td></tr>
    <tr><td>En proceso</td><td>Se está enviando.</td></tr>
-   <tr><td>Aceptado por WhatsApp</td><td>El servicio recibió el mensaje. No asegura que el cliente lo haya leído.</td></tr>
+   <tr><td>Aceptado por WhatsApp</td><td>El servicio recibió el mensaje. No asegura que el cliente lo haya recibido o leído.</td></tr>
    <tr><td>Error de envío</td><td>No se envió. Revisa el número y avisa al cliente por otro medio.</td></tr>
    <tr><td>Revisar envío</td><td>No se sabe si salió. Compruébalo en el WhatsApp de la clínica.</td></tr>
    <tr><td>Omitido</td><td>No se envió porque la cita se canceló, venció o se retiró la autorización.</td></tr>
@@ -444,6 +448,16 @@ dd{margin:3px 0 0}
    <a class="shot" href="/guia/caja-cerrar.webp" target="_blank" rel="noopener"><img src="/guia/caja-cerrar.webp" width="444" height="379" loading="lazy" alt="Cierre de caja con efectivo contado y diferencia en cero"></a>
   </li>
  </ol>
+ <h3>Si olvidan cerrar la caja</h3>
+ <p>El sistema no la cierra solo, porque alguien tiene que contar el efectivo. Desde 30 minutos antes de la hora de cierre de la clínica, un aviso recuerda que sigue abierta.</p>
+ <p>Si queda abierta hasta el día siguiente, no se puede cobrar hasta cerrarla:</p>
+   <a class="shot" href="/guia/caja-olvidada.webp" target="_blank" rel="noopener"><img src="/guia/caja-olvidada.webp" width="960" height="418" loading="lazy" alt="Aviso de caja abierta desde otro día, con Cerrar caja marcado"></a>
+ <ol>
+  <li>Antes de atender, cuenta el efectivo que quedó y pulsa <b class="ui">Cerrar caja</b>.</li>
+  <li>Abre la caja de hoy con el efectivo inicial.</li>
+ </ol>
+ <p>Si falta registrar un gasto en efectivo del día en que se abrió, anótalo con esa fecha antes de cerrar.</p>
+ <p data-roles="admin">En «Cierres anteriores», esos cierres dicen «Se cerró otro día».</p>
  <p>Efectivo esperado = efectivo inicial + cobros en efectivo − gastos en efectivo. Yape, Plin, tarjeta y transferencia no cuentan en el arqueo.</p>
  <p data-roles="admin">En «Cierres anteriores» ves los últimos 15 cierres con lo esperado, lo contado y la diferencia. Esta tabla solo la ve el administrador.</p>
    <a class="shot" data-roles="admin" href="/guia/caja-cierres.webp" target="_blank" rel="noopener"><img src="/guia/caja-cierres.webp" width="960" height="186" loading="lazy" alt="Tabla de cierres anteriores"></a>
@@ -516,11 +530,32 @@ dd{margin:3px 0 0}
   <li><b>Nombre y dirección:</b> aparecen en la página pública, en los recibos y en el recordatorio de WhatsApp.
    <a class="shot" href="/guia/configuracion-datos.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-datos.webp" width="720" height="400" loading="lazy" alt="Logo, nombre y dirección de la clínica"></a>
   </li>
+  <li><b>Página web:</b> pulsa <b class="ui">Diseñar página web</b> para cambiar la foto principal y los textos de tu página pública.
+   <ul>
+    <li>Con <b class="ui">Elegir diseño</b> cambias la forma de la página: Clásico, Portada, Moderno, Elegante o Alegre. Usan tus colores y conservan tus textos y tu foto.
+     <a class="shot" href="/guia/configuracion-disenos.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-disenos.webp" width="900" height="650" loading="lazy" alt="Ventana con los cinco diseños para elegir"></a>
+    </li>
+    <li>Haz clic en cualquier texto con borde punteado y escribe encima. Si lo dejas vacío, no se muestra; el título y los botones vuelven al texto original.</li>
+    <li>Selecciona una parte del texto para ponerla en negrita, cursiva o con tu color de acento. Algunos textos cortos no admiten formato.</li>
+    <li>Con <b class="ui">Cambiar foto</b> eliges una imagen tuya. Las fotos verticales se ven mejor.</li>
+    <li>La «sección propia» sirve para contar lo que quieras de tu clínica. Solo aparece si la escribes.</li>
+    <li>Nada cambia para tus clientes hasta que pulses <b class="ui">Publicar cambios</b>.</li>
+   </ul>
+   <a class="shot" href="/guia/configuracion-pagina.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-pagina.webp" width="1280" height="700" loading="lazy" alt="Editor de la página web con el título y Cambiar foto marcados"></a>
+  </li>
+  <li><b>Colores:</b> elige una combinación o define tu <b class="ui">Color principal</b> y tu <b class="ui">Color de acento</b>. Se ven al instante, pero solo quedan para todo el equipo y para la página pública al guardar. Con <b class="ui">Restablecer colores</b> vuelves a los originales.
+   <a class="shot" href="/guia/configuracion-colores.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-colores.webp" width="720" height="347" loading="lazy" alt="Combinaciones de colores y selectores de color principal y de acento"></a>
+  </li>
   <li><b>Horario de atención:</b> marca los días que atienden y la hora de apertura y cierre. La última cita empieza 30 minutos antes del cierre.
-   <a class="shot" href="/guia/configuracion-horario.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-horario.webp" width="720" height="624" loading="lazy" alt="Horario de atención por día con Guardar cambios marcado"></a>
+   <a class="shot" href="/guia/configuracion-horario.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-horario.webp" width="720" height="554" loading="lazy" alt="Horario de atención por día"></a>
+  </li>
+  <li><b>Recordatorios por WhatsApp:</b> marca cuántas horas antes de la cita se avisa al cliente. Puedes elegir varias, por ejemplo 24 y 1; se envía un mensaje por cada una. Si no marcas ninguna, no se envían. Los avisos de 3 horas o más que caigan entre las 21:00 y las 07:00 salen a las 07:00. Los mensajes salen del número de WhatsApp de tu clínica, que conecta VetCare; mientras no haya uno conectado, no se envían.
+   <a class="shot" href="/guia/configuracion-recordatorios.webp" target="_blank" rel="noopener"><img src="/guia/configuracion-recordatorios.webp" width="720" height="354" loading="lazy" alt="Casillas para elegir cuántas horas antes se envía cada recordatorio"></a>
   </li>
  </ul>
  <p>Pulsa <b class="ui">Guardar cambios</b> al terminar.</p>
+ <h3>Saber si un recordatorio se envió</h3>
+ <p>Al final de Configuración, <b>Envíos de WhatsApp</b> muestra los últimos 50 envíos con cliente, celular, hora y resultado. También indica si el envío automático está funcionando. Pulsa <b class="ui">Actualizar</b> para ver los más recientes. Los resultados se explican en <a href="#web">Reservas web y WhatsApp</a>.</p>
  <p class="note">Cambiar el horario no mueve ni cancela las citas ya agendadas. Si vas a cerrar un día, revisa antes su agenda. El horario es semanal: no hay un calendario de feriados.</p>
 </section>
 
@@ -565,6 +600,8 @@ dd{margin:3px 0 0}
   <dd>Aún no está registrada. Agrégala desde <a href="#clientes">Clientes</a> o <a href="#mascotas">Mascotas</a>.</dd>
   <dt data-roles="admin reception">El botón Cobrar está desactivado o aparece «Abre la caja antes de cobrar»</dt>
   <dd data-roles="admin reception">La caja está cerrada. Ábrela en <a href="#caja">Caja</a>.</dd>
+  <dt data-roles="admin reception">Aparece «La caja quedó abierta desde el…»</dt>
+  <dd data-roles="admin reception">No se cerró el día anterior. Cuenta el efectivo, ciérrala en <a href="#caja">Caja</a> y abre la de hoy.</dd>
   <dt data-roles="vet reception">No veo un módulo en el menú</dt>
   <dd data-roles="vet reception">Tu perfil no tiene acceso. Consulta con el administrador si lo necesitas.</dd>
   <dt>«Necesitas conexión para continuar»</dt>

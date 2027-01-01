@@ -37,6 +37,20 @@ export function reminderMessage(
   );
 }
 
+// Each clinic sends with its own keys. Null keys = the shared secrets, which the database only
+// allows for the clinic that already used them.
+export function senderKeys(
+  job: { app_key?: string | null; auth_key?: string | null },
+  shared: { app?: string; auth?: string },
+) {
+  if (job.app_key || job.auth_key)
+    return job.app_key && job.auth_key
+      ? { app: job.app_key, auth: job.auth_key }
+      : null;
+  return shared.app && shared.auth
+    ? { app: shared.app, auth: shared.auth }
+    : null;
+}
 export function classifyProviderResponse(
   status: number,
   body: {

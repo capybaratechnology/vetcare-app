@@ -1,0 +1,330 @@
+/* Ready-made designs of the public page. "clasico" is the base in styles.css.
+   Every color comes from the clinic's palette. */
+
+/* Portada: the photo fills the whole header, with white text over it. */
+.design-portada .hero {
+  position: relative;
+  max-width: none;
+  min-height: min(680px, 82vh);
+  padding: 90px max(40px, calc((100vw - 1180px) / 2));
+  grid-template-columns: 1fr;
+  background: #0c1020;
+}
+.design-portada .hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+  color: #fff;
+}
+.design-portada .hero-tag,
+.design-portada .hero-copy > p,
+.design-portada .hero-caption {
+  color: #f1f2f7;
+}
+.design-portada .hero h1 em,
+.design-portada .hero h1 u,
+.design-portada .hero-copy .accent,
+.design-portada .hero-copy .editable u {
+  color: inherit;
+}
+.design-portada .hero-copy > p {
+  max-width: 540px;
+}
+.design-portada .hero-copy > .MuiButton-root {
+  border: 1px solid #ffffff80;
+}
+.design-portada .hero-photo {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+}
+.design-portada .hero-photo > img {
+  object-position: center 25%;
+}
+/* Keeps the white text readable over any photo. */
+.design-portada .hero-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(8 12 28 / 64%);
+}
+.design-portada .photo-note,
+.design-portada .photo-change.MuiButton-root {
+  z-index: 2;
+}
+.design-portada .photo-note {
+  left: auto;
+  right: max(40px, calc((100vw - 1180px) / 2));
+}
+
+/* Moderno: photo on the left and the text over a block with the main color. */
+.design-moderno .hero {
+  max-width: 1180px;
+  padding: 0;
+  margin: 10px auto 75px;
+  gap: 0;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--c-176b55);
+}
+.design-moderno .hero-photo {
+  order: -1;
+  height: auto;
+  min-height: 600px;
+  margin: 0;
+  border-radius: 0;
+}
+.design-moderno .hero-photo > img {
+  position: absolute;
+  inset: 0;
+}
+.design-moderno .hero-copy {
+  align-self: center;
+  padding: 55px;
+  color: var(--c-ffffff);
+}
+.design-moderno .hero h1 {
+  font-size: clamp(2.7rem, 4.2vw, 3.7rem);
+  letter-spacing: -1.8px;
+}
+.design-moderno .hero-tag,
+.design-moderno .hero-copy > p,
+.design-moderno .hero-caption {
+  color: var(--c-e7f3ee);
+}
+.design-moderno .hero h1 em,
+.design-moderno .hero h1 u,
+.design-moderno .hero-copy .accent,
+.design-moderno .hero-copy .editable u {
+  color: inherit;
+}
+.design-moderno .hero-copy > .MuiButton-root {
+  background: var(--c-ffffff);
+  color: var(--c-176b55);
+}
+.design-moderno .photo-note {
+  left: 24px;
+  bottom: 24px;
+}
+.design-moderno .services-section {
+  background: none;
+  padding-top: 0;
+}
+.design-moderno .services-grid {
+  gap: 20px;
+}
+.design-moderno .services-grid article {
+  padding: 28px;
+  border: 1px solid var(--c-dfe6e2);
+  border-radius: 20px;
+}
+
+/* Elegante: centered, with classic lettering and a wide photo below. */
+.design-elegante .hero {
+  grid-template-columns: 1fr;
+  gap: 45px;
+  padding-top: 30px;
+  text-align: center;
+}
+.design-elegante .hero-copy {
+  max-width: 820px;
+  margin: auto;
+}
+.design-elegante .hero-tag,
+.design-elegante .hero-caption {
+  justify-content: center;
+}
+.design-elegante .hero-tag .dot {
+  display: none;
+}
+.design-elegante .hero h1,
+.design-elegante h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+}
+.design-elegante .hero h1 {
+  font-size: clamp(2.7rem, 5vw, 4.1rem);
+}
+.design-elegante .hero h1 em,
+.design-elegante .hero h1 u {
+  font-style: italic;
+}
+.design-elegante .hero-copy > p {
+  margin-inline: auto;
+  max-width: 560px;
+}
+.design-elegante .hero-photo {
+  height: 480px;
+  margin: 0;
+  border-radius: 4px;
+}
+.design-elegante .hero-photo > img {
+  object-position: center 28%;
+}
+.design-elegante .photo-note {
+  left: 50%;
+  bottom: -26px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  text-align: left;
+}
+.design-elegante .services-section {
+  background: none;
+  border-top: 1px solid var(--c-dfe6e2);
+}
+.design-elegante .services-section .section-heading {
+  flex-direction: column;
+  text-align: center;
+}
+.design-elegante .services-grid article {
+  padding-top: 24px;
+  border-top: 2px solid var(--c-176b55);
+}
+.design-elegante .about-section {
+  text-align: center;
+}
+.design-elegante .booking-banner,
+.design-elegante .contact-card {
+  border-radius: 4px;
+}
+
+/* Alegre: round photo, soft background and rounded cards. */
+.design-alegre .hero {
+  max-width: none;
+  padding: 55px max(40px, calc((100vw - 1180px) / 2)) 85px;
+  background: var(--c-e7f3ee);
+  border-radius: 0 0 60px 60px;
+}
+.design-alegre .hero-tag {
+  width: fit-content;
+  padding: 9px 16px;
+  border-radius: 50px;
+  background: var(--c-ffffff);
+}
+.design-alegre .hero h1 {
+  color: var(--c-176b55);
+  font-weight: 800;
+}
+.design-alegre .hero h1 em,
+.design-alegre .hero h1 u {
+  font-family: inherit;
+  font-weight: 800;
+}
+.design-alegre .hero-copy > p,
+.design-alegre .hero-caption,
+.design-alegre .hero-tag {
+  color: var(--c-435b4e);
+}
+.design-alegre .MuiButton-root {
+  border-radius: 50px;
+}
+.design-alegre .hero-photo {
+  justify-self: center;
+  width: min(100%, 500px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border: 12px solid var(--c-ffffff);
+  border-radius: 50%;
+}
+.design-alegre .photo-note {
+  border-radius: 50px;
+  bottom: 24px;
+}
+.design-alegre .photo-change.MuiButton-root {
+  right: 50%;
+  transform: translateX(50%);
+}
+.design-alegre .services-section {
+  background: none;
+}
+.design-alegre .services-grid {
+  gap: 22px;
+}
+.design-alegre .services-grid article {
+  padding: 30px;
+  border-radius: 30px;
+  background: var(--c-f4f7f3);
+}
+.design-alegre .booking-banner,
+.design-alegre .contact-card {
+  border-radius: 40px;
+}
+@media (max-width: 1230px) {
+  .design-moderno .hero {
+    margin-inline: 25px;
+  }
+}
+@media (max-width: 700px) {
+  .design-portada .hero {
+    min-height: 600px;
+    padding: 60px 25px 120px;
+  }
+  .design-portada .photo-note {
+    right: auto;
+    left: 25px;
+    bottom: 25px;
+  }
+  .design-moderno .hero {
+    grid-template-columns: 1fr;
+    margin: 5px 15px 45px;
+  }
+  .design-moderno .hero-photo {
+    min-height: 330px;
+  }
+  .design-moderno .hero-copy {
+    padding: 35px 25px;
+  }
+  .design-elegante .hero-photo {
+    height: 330px;
+  }
+  .design-elegante .photo-note {
+    width: max-content;
+    max-width: 90%;
+  }
+  .design-alegre .hero {
+    padding: 35px 25px 60px;
+    border-radius: 0 0 35px 35px;
+  }
+  .design-alegre .hero h1 {
+    font-size: 2.9rem;
+  }
+}
+
+/* Chooser of the editor. */
+.design-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  padding-top: 6px;
+}
+.design-option {
+  padding: 12px;
+  border: 1px solid var(--c-dfe6e2);
+  border-radius: 14px;
+  background: var(--c-ffffff);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.design-option[aria-pressed='true'] {
+  border-color: var(--c-176b55);
+  box-shadow: inset 0 0 0 1px var(--c-176b55);
+}
+.design-option svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 1px solid var(--c-e8ede9);
+  border-radius: 8px;
+}
+.design-option small {
+  display: block;
+  margin-top: 3px;
+}

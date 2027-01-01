@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useContext, useState, useEffect, useRef } from 'react';
 import {
   Button,
   Dialog,
@@ -23,8 +23,13 @@ import FavoriteBorder from '@mui/icons-material/FavoriteBorder';
 import ChatBubbleOutline from '@mui/icons-material/ChatBubbleOutline';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import ContentCutOutlined from '@mui/icons-material/ContentCutOutlined';
+import PhotoCameraOutlined from '@mui/icons-material/PhotoCameraOutlined';
 import Pets from '@mui/icons-material/Pets';
 import { supabase } from './data';
+import { Editable, PageContext } from './Editable';
+import { pageDesign, pageText } from './page';
+import SaveContact from './SaveContact';
+import { showPhone } from './contact';
 import { Brand, ClinicLogo, type Clinic } from './clinic';
 import {
   TIMEZONE,
@@ -34,6 +39,7 @@ import {
   validPhone,
   slotsForDay,
   hoursSummary,
+  reminderSummary,
   type Data,
   type Client,
   type Pet,
@@ -140,6 +146,14 @@ export default function Landing({
     .filter((s) => s.active && s.bookable)
     .sort((a, b) => a.sort - b.sort)
     .map((s) => s.name);
+  // The editor provides its own texts while they are being changed.
+  const { edit, texts } = useContext(PageContext);
+  const page = { edit, texts: edit ? texts : clinic.landing || {} };
+  const has = (...keys: Parameters<typeof pageText>[1][]) =>
+    !!edit || keys.some((k) => pageText(page.texts, k).length);
+  // Number that sends the reminders; empty while the clinic has none.
+  const whatsapp = clinic.whatsapp?.phone || '';
+  const willRemind = consent && !!clinic.reminder_hours.length;
   // Until the visitor picks one, the first bookable service is preselected.
   const reason = bookable.includes(pickedReason) ? pickedReason : bookable[0] || '';
   useEffect(() => {
@@ -165,7 +179,7 @@ export default function Landing({
         } else {
           const { data: response, error } = await supabase!.functions.invoke(
             'public-booking',
-            { body: { action: 'slots', day } },
+            { body: { action: 'slots', clinic: clinic.slug, day } },
           );
           if (error || response?.error)
             throw Error(
@@ -188,6 +202,7 @@ export default function Landing({
     };
   }, [day, step, open, demo, data.appointments]);
   function begin() {
+    if (edit) return;
     setOpen(true);
   }
   function next() {
@@ -259,6 +274,7 @@ export default function Landing({
           {
             body: {
               action: 'book',
+              clinic: clinic.slug,
               key: requestKey,
               name: name.trim(),
               phone,
@@ -300,7 +316,8 @@ export default function Landing({
     setError('');
   }
   return (
-    <div className="landing">
+    <PageContext.Provider value={page}>
+    <div className={'landing design-' + pageDesign(page.texts)}>
       <nav className="landing-nav">
         <a className="brand" href="#landing">
           <Brand clinic={clinic} />
@@ -330,59 +347,74 @@ export default function Landing({
       )}
       <section className="hero">
         <div className="hero-copy">
-          <span className="hero-tag">
-            <span className="dot" />
-            CERCA DE TI. CERCA DE ELLOS.
-          </span>
-          <h1>
-            Son familia.
-            <br />
-            Su cuidado,
-            <br />
-            <em>también lo es.</em>
-          </h1>
-          <p>
-            Medicina veterinaria con atención cercana, desde su primera vacuna
-            hasta cada nueva etapa de su vida.
-          </p>
+          {has('tag') && (
+            <span className="hero-tag">
+              <span className="dot" />
+              <Editable k="tag" />
+            </span>
+          )}
+          <Editable k="title" as="h1" />
+          <Editable k="intro" as="p" />
           <Button
+            component={edit ? 'div' : 'button'}
+            disableRipple={!!edit}
             size="large"
             variant="contained"
             endIcon={<ArrowForward />}
             onClick={begin}
           >
-            Agenda su próxima visita
+            <Editable k="cta" />
           </Button>
-          <div className="hero-caption">
-            <CheckCircleOutline />
-            Reserva en línea · Sin llamadas ni esperas
-          </div>
+          {has('caption') && (
+            <div className="hero-caption">
+              <CheckCircleOutline />
+              <Editable k="caption" />
+            </div>
+          )}
         </div>
         <div className="hero-photo">
           <img
-            src="/veterinaria.jpg"
-            alt="Profesional veterinario abrazando con cariño a un perro en una consulta"
+            src={clinic.hero_photo_url || '/veterinaria.jpg'}
+            className={clinic.hero_photo_url ? 'own-photo' : undefined}
+            alt={
+              clinic.hero_photo_url
+                ? 'Foto de ' + clinic.name
+                : 'Profesional veterinario abrazando con cariño a un perro en una consulta'
+            }
             width="1200"
             height="1350"
           />
-          <div className="photo-note">
-            <span className="pet-avatar">
-              <FavoriteBorder />
-            </span>
-            <div>
-              <b>Atención con cariño</b>
-              <small>En cada etapa de su vida</small>
+          {edit && (
+            <Button
+              data-edit
+              className="photo-change"
+              variant="contained"
+              startIcon={<PhotoCameraOutlined />}
+              onClick={edit.onPhoto}
+            >
+              Cambiar foto
+            </Button>
+          )}
+          {has('noteTitle', 'noteText') && (
+            <div className="photo-note">
+              <span className="pet-avatar">
+                <FavoriteBorder />
+              </span>
+              <div>
+                <Editable k="noteTitle" as="b" />
+                <Editable k="noteText" as="small" />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
       <section className="services-section" id="servicios">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">BIENESTAR EN CADA ETAPA</p>
-            <h2>Todo comienza con un buen cuidado.</h2>
+            <Editable k="servicesTag" as="p" className="eyebrow" />
+            <Editable k="servicesTitle" as="h2" />
           </div>
-          <span className="muted">Para perros, gatos y sus familias.</span>
+          <Editable k="servicesSide" className="muted" />
         </div>
         {/* Catalog from the database; prices are never sent to the public page. */}
         <div className="services-grid">
@@ -406,37 +438,63 @@ export default function Landing({
           ))}
         </div>
       </section>
+      {has('aboutTitle', 'aboutText') && (
+        <section className="about-section">
+          <Editable k="aboutTitle" as="h2" />
+          <Editable k="aboutText" as="p" />
+        </section>
+      )}
       <section className="booking-banner">
         <div>
-          <h2>Su próxima visita empieza aquí.</h2>
-          <p>Nuestro asistente te ayuda a encontrar un horario, paso a paso.</p>
+          <Editable k="bannerTitle" as="h2" />
+          <Editable k="bannerText" as="p" />
         </div>
         <Button
+          component={edit ? 'div' : 'button'}
+          disableRipple={!!edit}
           variant="contained"
           color="secondary"
           startIcon={<ChatBubbleOutline />}
           onClick={begin}
         >
-          Conversar y reservar
+          <Editable k="bannerCta" />
         </Button>
       </section>
+      {whatsapp && (
+        <section className="contact-card" id="contacto">
+          <div>
+            <p className="eyebrow">NUESTRO WHATSAPP</p>
+            <h2>{showPhone(whatsapp)}</h2>
+            <Editable k="contactText" as="p" />
+          </div>
+          <SaveContact
+            demo={demo}
+            name={clinic.name}
+            phone={whatsapp}
+            message={'Hola, ' + clinic.name + '. Quisiera hacer una consulta.'}
+          />
+        </section>
+      )}
       <footer className="landing-footer">
         <div className="brand">
           <Brand clinic={clinic} />
         </div>
         {clinic.address && <span>{clinic.address}</span>}
+        {whatsapp && <span>WhatsApp {showPhone(whatsapp)}</span>}
         <span>
           {hoursSummary(clinic.hours)} · {TIMEZONE}
         </span>
-        <small>Foto: Mikhail Nilov / Pexels</small>
+        {!clinic.hero_photo_url && <small>Foto: Mikhail Nilov / Pexels</small>}
       </footer>
-      <button
-        className="chat-fab"
-        onClick={begin}
-        aria-label="Abrir asistente de citas"
-      >
-        <ChatBubbleOutline /> Agenda una visita
-      </button>
+      {!edit && (
+        <button
+          className="chat-fab"
+          onClick={begin}
+          aria-label="Abrir asistente de citas"
+        >
+          <ChatBubbleOutline /> Agenda una visita
+        </button>
+      )}
       <Dialog
         open={open}
         fullWidth
@@ -477,9 +535,44 @@ export default function Landing({
                 {demo
                   ? 'Puedes verla en el panel. Se borrará al recargar; no se enviará WhatsApp.'
                   : consent
-                    ? 'Intentaremos enviar un recordatorio por WhatsApp una hora antes de la cita.'
+                    ? clinic.reminder_hours.length
+                      ? 'Intentaremos recordarte la cita por WhatsApp ' +
+                        reminderSummary(clinic.reminder_hours) +
+                        '.'
+                      : 'Tu reserva está confirmada.'
                     : 'Tu reserva está confirmada. No se enviará recordatorio por WhatsApp.'}
               </Alert>
+              {whatsapp && (
+                <div className="booking-contact">
+                  <p>
+                    {willRemind
+                      ? 'El recordatorio te llegará desde este número de la clínica:'
+                      : 'Este es el WhatsApp de la clínica:'}
+                  </p>
+                  <b>{showPhone(whatsapp)}</b>
+                  <p>
+                    {willRemind
+                      ? 'Te recomendamos agregarlo a tus contactos para reconocer el mensaje. También puedes escribirnos ahí si necesitas cambiar tu cita.'
+                      : 'Te recomendamos agregarlo a tus contactos y escribirnos ahí si necesitas cambiar tu cita.'}
+                  </p>
+                  <SaveContact
+                    demo={demo}
+                    name={clinic.name}
+                    phone={whatsapp}
+                    message={
+                      'Hola, soy ' +
+                      name.trim() +
+                      '. Reservé una cita para ' +
+                      petName.trim() +
+                      ' el ' +
+                      dateLabel(slot) +
+                      ' a las ' +
+                      clock(slot) +
+                      '.'
+                    }
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -648,8 +741,20 @@ export default function Landing({
                           onChange={(e) => setConsent(e.target.checked)}
                         />
                       }
-                      label="Autorizo recibir un recordatorio de esta cita por WhatsApp una hora antes."
+                      label={
+                        'Autorizo recibir recordatorios de mis citas por WhatsApp' +
+                        (clinic.reminder_hours.length
+                          ? ' (' + reminderSummary(clinic.reminder_hours) + ').'
+                          : '.')
+                      }
                     />
+                    {whatsapp && willRemind && (
+                      <Alert severity="info">
+                        Te escribiremos desde {showPhone(whatsapp)}, el WhatsApp
+                        de la clínica. Al terminar podrás guardarlo en tus
+                        contactos.
+                      </Alert>
+                    )}
                     <small>
                       Usaremos estos datos para gestionar tu cita y crear tu
                       ficha de cliente y mascota. Para cambiar o cancelar la
@@ -727,5 +832,6 @@ export default function Landing({
         </DialogActions>
       </Dialog>
     </div>
+    </PageContext.Provider>
   );
 }

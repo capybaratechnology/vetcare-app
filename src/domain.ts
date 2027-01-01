@@ -140,6 +140,27 @@ export function hoursSummary(hours: Hours) {
   }
   return parts.join(' · ') || 'Sin horario de atención';
 }
+// Reminders: hours before the appointment, chosen by the administrator (empty = none).
+export const REMINDER_HOURS = [72, 48, 24, 12, 6, 3, 2, 1];
+export const reminderLabels: Record<string, string> = {
+  pending: 'Pendiente',
+  sending: 'En proceso',
+  accepted: 'Aceptado por WhatsApp',
+  failed: 'Error de envío',
+  uncertain: 'Revisar envío',
+  skipped: 'Omitido',
+};
+// "24, 12 y 1 hora antes", farthest first.
+export function reminderSummary(hours: number[]) {
+  const h = [...hours].sort((a, b) => b - a);
+  if (!h.length) return '';
+  const last = h[h.length - 1];
+  return (
+    (h.length > 1 ? h.slice(0, -1).join(', ') + ' y ' : '') +
+    last +
+    (last === 1 ? ' hora antes' : ' horas antes')
+  );
+}
 export type Client = {
   id: string;
   name: string;
@@ -167,6 +188,8 @@ export type Appointment = {
   status: string;
   source: string;
   reminder_state: string;
+  reminder_hours_before?: number | null;
+  reminder_claimed_at?: string | null;
 };
 export type MedicalRecord = {
   id: string;

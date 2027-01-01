@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { IconButton, Tooltip } from '@mui/material';
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
+import { paintThemeColor } from './brand';
 // Light/dark preference: saved per browser, the system setting the first time.
 export type ColorMode = 'light' | 'dark';
 const KEY = 'vetcare-theme';
@@ -22,11 +23,8 @@ let mode: ColorMode = typeof window === 'undefined' ? 'light' : initial();
 let forcedLight = false;
 const effective = (): ColorMode => (forcedLight ? 'light' : mode);
 function apply() {
-  const m = effective();
-  document.documentElement.dataset.theme = m;
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', m === 'dark' ? '#11131b' : '#0b1a6e');
+  document.documentElement.dataset.theme = effective();
+  paintThemeColor();
 }
 export function setForcedLight(on: boolean) {
   if (forcedLight === on) return;

@@ -1,4 +1,12 @@
-import { localDate, type Data, type Expense, type Payment } from './domain';
+import {
+  clock,
+  dayHours,
+  localDate,
+  type Data,
+  type Expense,
+  type Hours,
+  type Payment,
+} from './domain.ts';
 // Cash register, payments and expenses. Real mode calls the database functions of
 // 202610080001_services_cash.sql; demo mode applies the same rules in memory.
 export const PAYMENT_METHODS = ['Efectivo', 'Yape/Plin', 'Tarjeta', 'Transferencia'];
@@ -57,6 +65,26 @@ export type MoneyCall =
   | { fn: 'void_expense'; args: { p_expense: string; p_reason: string } };
 export const openSession = (data: Data) =>
   data.cash_sessions.find((s) => !s.closed_at) || null;
+// Day a register was opened; when it is not today it must be closed before charging again.
+export const openedOn = (s: { opened_at: string }) => localDate(new Date(s.opened_at));
+export function staleSession(data: Data, now = new Date()) {
+  const s = openSession(data);
+  return s && openedOn(s) < localDate(now) ? s : null;
+}
+export const closedLate = (s: { opened_at: string; closed_at: string | null }) =>
+  !!s.closed_at && openedOn(s) < localDate(new Date(s.closed_at));
+// 'stale' = open since another day; 'closing' = still open from 30 minutes before closing time.
+export function cashAlert(data: Data, hours: Hours, now = new Date()) {
+  if (!openSession(data)) return null;
+  if (staleSession(data, now)) return 'stale' as const;
+  const h = dayHours(localDate(now), hours);
+  if (!h) return null;
+  const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  return minutes(clock(now.toISOString())) >= minutes(h.close) - 30
+    ? ('closing' as const)
+    : null;
+}
+const dayMonth = (day: string) => day.slice(8) + '/' + day.slice(5, 7);
 export const paidFor = (data: Data, appointmentId: string) =>
   data.payments.find((p) => p.appointment_id === appointmentId && p.status === 'paid');
 // Opening + cash payments - cash expenses of a session (mirrors session_expected_cash).
@@ -119,6 +147,12 @@ export function applyLocal(
     case 'create_payment': {
       const a = call.args;
       if (!open) return fail('Abre la caja antes de cobrar') as never;
+      if (staleSession(data))
+        fail(
+          'La caja quedó abierta desde el ' +
+            dayMonth(openedOn(open)) +
+            '. Ciérrala y abre la de hoy para cobrar',
+        );
       if (!PAYMENT_METHODS.includes(a.p_method)) fail('Elige un medio de pago válido');
       if (!a.p_items.length || a.p_items.length > 30) fail('Agrega al menos un servicio');
       let pet = a.p_pet,
@@ -196,6 +230,12 @@ export function applyLocal(
       if (!a.p_spent_on || a.p_spent_on > localDate()) fail('La fecha del gasto no puede ser futura');
       if (!(a.p_amount > 0)) fail('El monto debe ser mayor que cero');
       if (a.p_description.trim().length < 2) fail('Describe el gasto');
+      if (a.p_method === 'Efectivo' && open && staleSession(data) && a.p_spent_on > openedOn(open))
+        fail(
+          'La caja quedó abierta desde el ' +
+            dayMonth(openedOn(open)) +
+            '. Ciérrala antes de registrar gastos en efectivo de otro día',
+        );
       const e: Expense = {
         id: crypto.randomUUID(),
         spent_on: a.p_spent_on,

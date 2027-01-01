@@ -41,6 +41,8 @@ export function demoAccounts(): DemoUser[] {
 }
 export function canAccess(role: string, page: string) {
   if (['landing', 'login'].includes(page)) return true;
+  // Super user outside any clinic; inside one, the role is 'admin'.
+  if (role === 'super') return page === 'Clínicas';
   if (!['admin', 'vet', 'reception'].includes(role)) return false;
   if (['Usuarios', 'Configuración', 'Reportes', 'Servicios'].includes(page))
     return role === 'admin';

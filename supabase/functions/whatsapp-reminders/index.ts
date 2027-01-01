@@ -3,6 +3,7 @@ import {
   appointmentWhen,
   classifyProviderResponse,
   reminderMessage,
+  senderKeys,
 } from '../_shared/reminder-policy.ts';
 const db = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -15,20 +16,15 @@ Deno.serve(async (req) => {
     return new Response('Unauthorized', { status: 401 });
   if (req.method !== 'POST')
     return new Response('Method not allowed', { status: 405 });
-  const appKey = Deno.env.get('WHATSAPP_APP_KEY'),
-    authKey = Deno.env.get('WHATSAPP_AUTH_KEY'),
+  const shared = {
+      app: Deno.env.get('WHATSAPP_APP_KEY'),
+      auth: Deno.env.get('WHATSAPP_AUTH_KEY'),
+    },
     apiUrl =
       Deno.env.get('WHATSAPP_API_URL') ||
       'https://api.wsp.braintech.pe/api/create-message';
-  if (!appKey || !authKey || !apiUrl.startsWith('https://'))
+  if (!apiUrl.startsWith('https://'))
     return new Response('Missing WhatsApp configuration', { status: 503 });
-  const { data: settings, error: settingsError } = await db
-    .from('clinic_settings')
-    .select('timezone,name,address')
-    .eq('id', true)
-    .single();
-  if (settingsError)
-    return new Response('Settings unavailable', { status: 500 });
   const { data: jobs, error } = await db.rpc('claim_reminders');
   if (error) return new Response('Claim failed', { status: 500 });
   const outcomes: Record<string, number> = {};
@@ -41,6 +37,11 @@ Deno.serve(async (req) => {
         client_name: string;
         pet_name: string;
         starts_at: string;
+        clinic_name: string;
+        clinic_address: string;
+        timezone: string;
+        app_key?: string | null;
+        auth_key?: string | null;
       }) => {
         let update: Record<string, unknown>;
         try {
@@ -51,6 +52,7 @@ Deno.serve(async (req) => {
             .eq('reminder_claim', job.claim)
             .single();
           if (readError || !a) throw Error('Read failed');
+          const keys = senderKeys(job, shared);
           const related = a.pets as unknown as {
             clients: { consent: boolean };
           };
@@ -60,19 +62,29 @@ Deno.serve(async (req) => {
             new Date(a.starts_at) <= new Date()
           ) {
             update = { reminder_state: 'skipped' };
+          } else if (!keys) {
+            update = {
+              reminder_state: 'failed',
+              reminder_error: 'Faltan las claves de WhatsApp de la clínica.',
+            };
           } else {
             const when = appointmentWhen(
               new Date(job.starts_at),
               new Date(),
-              settings.timezone,
+              job.timezone,
             );
             const form = new FormData();
-            form.set('appkey', appKey);
-            form.set('authkey', authKey);
+            form.set('appkey', keys.app);
+            form.set('authkey', keys.auth);
             form.set('to', job.phone.replace(/\D/g, ''));
             form.set(
               'message',
-              reminderMessage(settings, job.client_name, job.pet_name, when),
+              reminderMessage(
+                { name: job.clinic_name, address: job.clinic_address },
+                job.client_name,
+                job.pet_name,
+                when,
+              ),
             );
             const response = await fetch(apiUrl, {
               method: 'POST',

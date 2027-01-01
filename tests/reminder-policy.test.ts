@@ -4,6 +4,7 @@ import {
   appointmentWhen,
   classifyProviderResponse,
   reminderMessage,
+  senderKeys,
 } from '../supabase/functions/_shared/reminder-policy.ts';
 test('provider acceptance keeps message id, without claiming delivery', () => {
   // Real response from api.wsp.braintech.pe (2026-10-05).
@@ -103,4 +104,11 @@ test('appointment time is relative to the clinic day, not UTC', () => {
     ),
     'el 08/10 a las 10:30',
   );
+});
+test('each clinic sends with its own keys, never mixed with the shared ones', () => {
+  const shared = { app: 'shared-app', auth: 'shared-auth' };
+  assert.deepEqual(senderKeys({ app_key: 'a', auth_key: 'b' }, shared), { app: 'a', auth: 'b' });
+  assert.deepEqual(senderKeys({ app_key: null, auth_key: null }, shared), shared);
+  assert.equal(senderKeys({ app_key: 'a', auth_key: null }, shared), null);
+  assert.equal(senderKeys({}, { app: 'shared-app' }), null);
 });

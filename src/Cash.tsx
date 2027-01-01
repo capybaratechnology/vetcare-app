@@ -20,8 +20,10 @@ import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined';
 import { clock, dateLabel, localDate, type Data, type Payment } from './domain';
 import {
   PAYMENT_METHODS,
+  closedLate,
   expectedCash,
   openSession,
+  staleSession,
   paidFor,
   round2,
   soles,
@@ -42,6 +44,8 @@ export default function Cash({
   onReceipt: (p: Payment) => void;
 }) {
   const session = openSession(data);
+  // Left open on a previous day: only closing it is allowed.
+  const stale = !!staleSession(data);
   const [opening, setOpening] = useState(''),
     [closing, setClosing] = useState(false),
     [counted, setCounted] = useState(''),
@@ -169,10 +173,16 @@ export default function Cash({
               ))}
             </div>
             <div>
-              <Button variant="contained" startIcon={<Add />} onClick={() => onCharge(null)}>
+              <Button
+                variant="contained"
+                startIcon={<Add />}
+                disabled={stale}
+                onClick={() => onCharge(null)}
+              >
                 Nuevo cobro
               </Button>
               <Button
+                variant={stale ? 'contained' : 'text'}
                 onClick={() => {
                   setCounted('');
                   setNotes('');
@@ -203,7 +213,7 @@ export default function Cash({
                 <small>{data.clients.find((c) => c.id === pet?.client_id)?.name}</small>
               </span>
               <span>{a.reason}</span>
-              <Button size="small" disabled={!session} onClick={() => onCharge(a.id)}>
+              <Button size="small" disabled={!session || stale} onClick={() => onCharge(a.id)}>
                 Cobrar
               </Button>
             </div>
@@ -212,6 +222,9 @@ export default function Cash({
         {!pending.length && <p className="muted">No hay citas pendientes de cobro.</p>}
         {!!pending.length && !session && (
           <p className="muted">Abre la caja para cobrar.</p>
+        )}
+        {!!pending.length && stale && (
+          <p className="muted">Cierra la caja anterior y abre la de hoy para cobrar.</p>
         )}
       </section>
       {session && (
@@ -290,7 +303,10 @@ export default function Cash({
                   return (
                     <TableRow key={s.id}>
                       <TableCell>{when(s.opened_at)}</TableCell>
-                      <TableCell>{when(s.closed_at!)}</TableCell>
+                      <TableCell>
+                        {when(s.closed_at!)}
+                        {closedLate(s) && <small className="closed-late">Se cerró otro día</small>}
+                      </TableCell>
                       <TableCell>{soles(s.opening_amount)}</TableCell>
                       <TableCell>{soles(s.expected_cash)}</TableCell>
                       <TableCell>{soles(s.counted_cash)}</TableCell>

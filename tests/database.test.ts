@@ -87,6 +87,15 @@ test('PostgreSQL schema, staff permissions, booking transaction and reminder cla
       'utf8',
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL(
+        '../supabase/migrations/202612300001_reminder_settings.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
   const admin = '10000000-0000-4000-8000-000000000001',
     reception = '10000000-0000-4000-8000-000000000002',
     stranger = '10000000-0000-4000-8000-000000000003';
@@ -319,6 +328,90 @@ test('PostgreSQL schema, staff permissions, booking transaction and reminder cla
         ).rows.length,
         1,
       );
+    },
+  );
+  await t.test(
+    'configured reminders go out once each, retry, are logged and avoid the night',
+    async () => {
+      await db.exec('begin');
+      await db.exec(
+        "alter table appointments disable trigger check_appointment; update appointments set status='cancelled' where status='confirmed'; update clinic_settings set reminder_hours='{24,12,1}'",
+      );
+      const claim = async () =>
+        (await db.query<{ id: string }>('select * from claim_reminders()')).rows;
+      const shift = (hours: string) =>
+        db.query('update appointments set starts_at=$2 where id=$1', [id, hours]);
+      const finish = (state: string) =>
+        db.query(
+          "update appointments set reminder_state=$2,reminder_message_id='m1',reminder_next_at=now() where id=$1",
+          [id, state],
+        );
+      const at = async (expr: string) =>
+        (await db.query<{ t: string }>(`select (${expr})::text t`)).rows[0].t;
+      const id = (
+        await db.query<{ id: string }>(
+          `insert into appointments(pet_id,starts_at,reason) values($1,now()+interval '25 hours','Consulta general') returning id`,
+          [pet],
+        )
+      ).rows[0].id;
+      // Neutral time zone offset so the test does not depend on the hour it runs at.
+      await db.exec(
+        "update clinic_settings set timezone='Etc/GMT'||case when h>=12 then '+'||(h-12) else '-'||(12-h) end from (select extract(hour from now() at time zone 'UTC')::int h) x",
+      );
+      assert.equal((await claim()).length, 0, '25 h before: not yet');
+      await shift(await at("now()+interval '23 hours 50 minutes'"));
+      assert.equal((await claim()).length, 1);
+      assert.equal((await claim()).length, 0, 'in progress');
+      await finish('pending'); // provider rate limit
+      assert.equal((await claim()).length, 1, 'retried');
+      await finish('accepted');
+      assert.equal((await claim()).length, 0, 'not repeated');
+      await shift(await at("now()+interval '20 hours'"));
+      assert.equal((await claim()).length, 0, 'between reminders');
+      await shift(await at("now()+interval '50 minutes'"));
+      assert.equal((await claim()).length, 1, 'next reminder');
+      await finish('failed');
+      assert.equal((await claim()).length, 0);
+      const log = (
+        await db.query(
+          'select hours_before,state,attempts,message_id from reminder_log where appointment_id=$1 order by hours_before desc',
+          [id],
+        )
+      ).rows;
+      assert.deepEqual(log, [
+        { hours_before: 24, state: 'accepted', attempts: 2, message_id: 'm1' },
+        { hours_before: 1, state: 'failed', attempts: 1, message_id: 'm1' },
+      ]);
+      await db.exec(
+        "update clinic_settings set reminder_hours='{}'; update appointments set reminder_state='pending',reminder_hours_before=null,reminder_attempts=0",
+      );
+      assert.equal((await claim()).length, 0, 'none configured');
+      const due = async (start: string, h: number) =>
+        (
+          await db.query<{ d: string }>(
+            `select to_char(reminder_due_at($1::timestamp at time zone 'America/Lima',$2,'America/Lima') at time zone 'America/Lima','DD HH24:MI') d`,
+            [start, h],
+          )
+        ).rows[0].d;
+      assert.equal(await due('2027-01-05 14:00', 12), '05 07:00');
+      assert.equal(await due('2027-01-05 09:30', 12), '05 07:00');
+      assert.equal(await due('2027-01-05 09:00', 12), '04 21:00');
+      assert.equal(await due('2027-01-05 14:00', 24), '04 14:00');
+      assert.equal(await due('2027-01-05 07:00', 3), '05 04:00');
+      assert.equal(await due('2027-01-05 08:00', 2), '05 06:00');
+      await db.exec('rollback');
+      await assert.rejects(
+        db.query("update clinic_settings set reminder_hours='{5}'"),
+      );
+      // Only staff read the log; nobody writes it from the browser.
+      await db.exec('begin; set local role anon');
+      await assert.rejects(db.query('select * from reminder_log'), /permission/);
+      await db.exec('rollback; begin; set local role authenticated');
+      await assert.rejects(
+        db.query("update reminder_log set state='accepted'"),
+        /permission/,
+      );
+      await db.exec('rollback');
     },
   );
 

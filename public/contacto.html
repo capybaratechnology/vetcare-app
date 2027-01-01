@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1a6e">
+<meta name="description" content="Pide información sobre los planes de VetCare para tu clínica veterinaria.">
+<title>Contacto: VetCare</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/planes/estilo.css">
+</head>
+<body>
+<header><div class="wrap">
+ <a class="logo" href="/planes.html"><img src="/icon.svg" alt="">VetCare</a>
+ <nav aria-label="Principal"><a href="/planes.html#beneficios">Beneficios</a><a class="in" href="/#login">Ingresar</a><a class="btn" href="/planes.html#planes">Ver planes</a></nav>
+</div></header>
+<main><section><div class="wrap contact">
+ <div>
+  <h1>Cuéntanos sobre tu clínica</h1>
+  <p class="lead">Completa tus datos y te damos más información sobre el plan que te interesa.</p>
+  <ol>
+   <li>Preparamos el mensaje con lo que escribas aquí.</li>
+   <li>Se abre WhatsApp con el texto listo. Lo revisas y lo envías.</li>
+   <li>Te respondemos y coordinamos los siguientes pasos.</li>
+  </ol>
+ </div>
+ <form id="contacto">
+  <div><label for="nombre">Tu nombre</label><input id="nombre" name="nombre" autocomplete="name" required maxlength="80"></div>
+  <div><label for="clinica">Nombre de la clínica</label><input id="clinica" name="clinica" autocomplete="organization" required maxlength="80"></div>
+  <fieldset><legend>Plan que te interesa</legend>
+   <label><input type="radio" name="plan" value="Básico (S/ 30 al mes)" data-plan="basico">Básico, S/ 30 al mes</label>
+   <label><input type="radio" name="plan" value="Completo (S/ 60 al mes)" data-plan="completo">Completo, S/ 60 al mes</label>
+   <label><input type="radio" name="plan" value="Todavía no lo sé" data-plan="" checked>Todavía no lo sé</label>
+  </fieldset>
+  <div><label for="mensaje">¿Qué te gustaría saber? <small>(opcional)</small></label><textarea id="mensaje" name="mensaje" maxlength="600"></textarea></div>
+  <p id="aviso" role="alert"></p>
+  <div class="acts" style="margin:0">
+   <button class="btn" name="canal" value="whatsapp">Escribir por WhatsApp</button>
+   <button class="btn alt" name="canal" value="correo">Enviar por correo</button>
+  </div>
+  <p>Esta página no guarda tus datos: solo prepara el mensaje.</p>
+ </form>
+</div></section></main>
+<footer><div class="wrap">VetCare, sistema para clínicas veterinarias.</div></footer>
+<script src="/planes/contacto.js"></script>
+</body>
+</html>

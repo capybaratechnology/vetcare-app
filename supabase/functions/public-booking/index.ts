@@ -30,6 +30,8 @@ Deno.serve(async (req) => {
     if (raw.length > 6000)
       return respond({ error: 'Solicitud demasiado grande' }, 413);
     const b = JSON.parse(raw);
+    if (typeof b.clinic !== 'string' || !/^[a-z0-9-]{3,50}$/.test(b.clinic))
+      return respond({ error: 'Clínica no válida' }, 400);
     if (b.action === 'slots') {
       if (
         typeof b.day !== 'string' ||
@@ -37,7 +39,10 @@ Deno.serve(async (req) => {
         !Number.isFinite(Date.parse(b.day))
       )
         return respond({ error: 'Fecha no válida' }, 400);
-      const { data, error } = await db.rpc('available_slots', { p_day: b.day });
+      const { data, error } = await db.rpc('available_slots', {
+        p_slug: b.clinic,
+        p_day: b.day,
+      });
       if (error) throw error;
       return respond({ slots: data });
     }
@@ -104,6 +109,7 @@ Deno.serve(async (req) => {
       .map((n) => n.toString(16).padStart(2, '0'))
       .join('');
     const { data, error } = await db.rpc('reserve_public', {
+      p_slug: b.clinic,
       p_key: b.key,
       p_name: b.name,
       p_phone: b.phone,
@@ -120,6 +126,8 @@ Deno.serve(async (req) => {
           { error: 'El horario ya no está disponible. Elige otro.' },
           409,
         );
+      if (error.message.includes('reservas en línea'))
+        return respond({ error: 'Esta clínica no recibe reservas en línea.' }, 404);
       if (error.message.includes('servicio'))
         return respond(
           { error: 'Ese servicio no está disponible para reservar en línea.' },

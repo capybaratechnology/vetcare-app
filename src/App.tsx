@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Button,
   Chip,
@@ -50,6 +50,7 @@ import { supabase, fetchData, saveRow } from './data';
 import {
   demoData,
   emptyData,
+  reminderLabels,
   localDate,
   dateLabel,
   clock,
@@ -81,17 +82,29 @@ import ClientPets, { blankPet, petToDraft, type PetDraft } from './ClientPets';
 import { ColorModeToggle, setForcedLight } from './colorMode';
 import Services from './Services';
 import Cash from './Cash';
+import CashReminder from './CashReminder';
 import Expenses from './Expenses';
 import Reports from './Reports';
 import { ChargeDialog, ReceiptDialog } from './Charge';
 import HistoryPrint, { printHistory } from './HistoryPrint';
 import PrintOutlined from '@mui/icons-material/PrintOutlined';
-import { applyLocal, paidFor, type MoneyCall } from './money';
+import { staleSession, applyLocal, paidFor, type MoneyCall } from './money';
 import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import SellOutlined from '@mui/icons-material/SellOutlined';
-import { Brand, DEFAULT_CLINIC, fetchClinic, type Clinic } from './clinic';
+import {
+  Brand,
+  DEFAULT_CLINIC,
+  fetchAccess,
+  fetchSite,
+  publicSlug,
+  type Clinic,
+  type Site,
+} from './clinic';
+import { setBrand } from './brand';
+import Clinics from './Clinics';
+import DomainOutlined from '@mui/icons-material/DomainOutlined';
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 import {
   demoAccounts,
@@ -113,6 +126,7 @@ const nav = [
   { Icon: AssessmentOutlined, label: 'Reportes' },
   { Icon: SellOutlined, label: 'Servicios' },
   { Icon: StorefrontOutlined, label: 'Configuración' },
+  { Icon: DomainOutlined, label: 'Clínicas' },
 ];
 // Citas calendar wording: yellow = pending, green = attended.
 const calendarLabels: Record<string, string> = {
@@ -125,12 +139,7 @@ const statusLabels: Record<string, string> = {
   cancelled: 'Cancelada',
   no_show: 'No asistió',
   active: 'En seguimiento',
-  pending: 'Pendiente',
-  sending: 'En proceso',
-  accepted: 'Aceptado por WhatsApp',
-  failed: 'Error de envío',
-  uncertain: 'Revisar envío',
-  skipped: 'Omitido',
+  ...reminderLabels,
 };
 const errText = (e: unknown) => {
   const x = e as { message?: string; code?: string };
@@ -154,8 +163,13 @@ export default function App() {
   const [role, setRole] = useState('');
   const [userId, setUserId] = useState('');
   const [demoUsers, setDemoUsers] = useState<DemoUser[]>(demoAccounts);
-  const [clinic, setClinic] = useState<Clinic>(DEFAULT_CLINIC);
-  const [clinicLoaded, setClinicLoaded] = useState(false);
+  const [clinic, setClinic] = useState<Clinic>(
+    // Made-up number, so the demo shows the contact block of the public page.
+    supabase ? DEFAULT_CLINIC : { ...DEFAULT_CLINIC, whatsapp: { phone: '+51900000000' } },
+  );
+  // Super user: manages every clinic and works inside one at a time.
+  const [isSuper, setIsSuper] = useState(false);
+  const [accessVersion, setAccessVersion] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   // Desktop sidebar reduced to icons; remembered per browser.
   const [collapsed, setCollapsed] = useState(() => {
@@ -177,9 +191,6 @@ export default function App() {
   // Charge dialog: undefined = closed, null = walk-in sale, string = appointment being charged.
   const [charging, setCharging] = useState<string | null | undefined>(undefined);
   const [receipt, setReceipt] = useState<Payment | null>(null);
-  const [publicServices, setPublicServices] = useState<Service[]>(() =>
-    supabase ? [] : demoServices(),
-  );
   const [userName, setUserName] = useState('Equipo de demostración');
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -206,11 +217,16 @@ export default function App() {
     setPage(p);
     setSearch('');
   }, []);
+  const clinicId = useRef('');
   const reload = useCallback(async () => {
     if (!supabase) return;
+    const from = clinicId.current;
     setLoading(true);
     try {
-      setData(await fetchData());
+      const rows = await fetchData();
+      // The super user may have changed clinic while this was loading.
+      if (from !== clinicId.current) return;
+      setData(rows);
       setLoadError('');
     } catch (e) {
       setLoadError(errText(e));
@@ -218,34 +234,37 @@ export default function App() {
       setLoading(false);
     }
   }, []);
+  // Public page of a clinic (/c/<slug>): undefined = loading, null = not available.
+  const slug = useMemo(publicSlug, []);
+  const [site, setSite] = useState<Site | null | undefined>(undefined);
+  const [siteError, setSiteError] = useState(false);
   useEffect(() => {
+    if (!supabase || !slug) return;
     let alive = true;
-    void fetchClinic().then((c) => {
-      if (!alive) return;
-      setClinic(c);
-      setClinicLoaded(true);
-    });
+    fetchSite(slug).then(
+      (s) => alive && setSite(s),
+      () => alive && setSiteError(true),
+    );
     return () => {
       alive = false;
     };
-  }, []);
+  }, [slug]);
+  // Without a clinic in the address the home page is the VetCare site; the team goes to its panel.
   useEffect(() => {
-    if (!supabase) return;
-    let alive = true;
-    // Anonymous read: the services table only exposes non-price columns to visitors.
-    void supabase
-      .from('services')
-      .select('id,name,category,description,variable_price,show_on_landing,bookable,active,sort')
-      .order('sort')
-      .then(({ data: rows }) => alive && rows && setPublicServices(rows as Service[]));
-    return () => {
-      alive = false;
-    };
-  }, []);
+    if (!supabase || slug || page !== 'landing' || session === null) return;
+    if (session) navigate('Resumen');
+    else location.replace('/planes.html');
+  }, [slug, page, session, navigate]);
   // The public landing always shows in light mode; the staff's saved choice applies elsewhere.
   useEffect(() => {
     setForcedLight(page === 'landing');
   }, [page]);
+  // A clinic's public page and its login use its colors before anyone signs in.
+  const themed = page === 'landing' || !session ? site || { clinic } : { clinic };
+  const { color_primary, color_accent } = themed.clinic;
+  useEffect(() => {
+    setBrand(color_primary, color_accent);
+  }, [color_primary, color_accent]);
   useEffect(() => {
     document.title = clinic.name + ' · Gestión veterinaria';
   }, [clinic.name]);
@@ -266,6 +285,8 @@ export default function App() {
         if (!s) {
           setData(emptyData);
           setRole('');
+          setIsSuper(false);
+          setClinic(DEFAULT_CLINIC);
           setDetail(null);
           setForm(null);
         }
@@ -297,21 +318,33 @@ export default function App() {
           error: authError,
         } = await supabase!.auth.getUser();
         if (authError || !user) throw Error('No se pudo verificar tu sesión.');
-        const { data: staff, error } = await supabase!
-          .from('staff')
-          .select('name,role,active')
-          .eq('user_id', user.id)
-          .maybeSingle();
+        const access = await fetchAccess();
         if (!alive) return;
-        if (error || !staff || !staff.active)
+        if (access.suspended && !access.super)
           throw Error(
-            'Tu cuenta no tiene acceso activo a esta clínica. Contacta al administrador.',
+            'El acceso de tu clínica está suspendido. Contacta a VetCare para reactivarlo.',
           );
+        if (!access.role && !access.super)
+          throw Error(
+            'Tu cuenta no tiene acceso activo a una clínica. Contacta al administrador.',
+          );
+        const next = access.clinic || DEFAULT_CLINIC;
+        // Another clinic (also when changed from another tab): nothing of the previous one stays on screen.
+        if (clinicId.current !== next.id) {
+          clinicId.current = next.id;
+          setData(emptyData);
+          setDetail(null);
+          setForm(null);
+          setReceipt(null);
+          setCharging(undefined);
+        }
+        setClinic(next);
+        setIsSuper(access.super);
         setUserId(user.id);
-        setRole(staff.role);
-        setUserName(staff.name);
+        setRole(access.role || 'super');
+        setUserName(access.super ? 'Superusuario' : access.name || '');
         setLoadError('');
-        await reload();
+        if (access.role) await reload();
       } catch (e) {
         if (alive) {
           setRole('');
@@ -351,9 +384,16 @@ export default function App() {
       })
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'clinic_settings' },
+        { event: 'UPDATE', schema: 'public', table: 'clinics' },
         () => {
-          void fetchClinic().then((c) => alive && setClinic(c));
+          void verify();
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'super_admins' },
+        () => {
+          void verify();
         },
       )
       .subscribe((status) => {
@@ -368,11 +408,14 @@ export default function App() {
       clearTimeout(timer);
       void supabase!.removeChannel(channel);
     };
-  }, [session, reload]);
+  }, [session, reload, accessVersion]);
   useEffect(() => {
     if (session === false && page !== 'landing' && page !== 'login')
       navigate('login');
-    if (session && role && page === 'login') navigate('Resumen');
+    // Outside any clinic the super user only has the list of clinics.
+    if (session && role === 'super' && page !== 'Clínicas' && page !== 'landing')
+      navigate('Clínicas');
+    else if (session && role && page === 'login') navigate('Resumen');
   }, [session, role, page, navigate]);
   useEffect(() => {
     if (!demo || !session) return;
@@ -974,7 +1017,11 @@ export default function App() {
                   }
                 />
                 {a.status === 'completed' && cashier && !paidFor(data, a.id) && (
-                  <Button size="small" onClick={() => setCharging(a.id)}>
+                  <Button size="small" 
+                    onClick={() =>
+                      staleSession(data) ? navigate('Caja') : setCharging(a.id)
+                    }
+                  >
                     Cobrar
                   </Button>
                 )}
@@ -1027,12 +1074,25 @@ export default function App() {
                     </IconButton>
                   </>
                 )}
-                {page === 'Citas' && (
+                {page === 'Citas' && clinic.plan === 'completo' && (
                   <small className="reminder-label">
                     {demo
                       ? 'WhatsApp: simulación'
+                      : clinic.whatsapp === null && a.reminder_state === 'pending'
+                        ? 'WhatsApp: la clínica no tiene un número conectado'
                       : owner(p?.client_id || '')?.consent
-                        ? 'WhatsApp: ' + statusLabels[a.reminder_state]
+                        ? 'WhatsApp: ' +
+                          statusLabels[a.reminder_state] +
+                          (a.reminder_state !== 'pending' &&
+                          a.reminder_claimed_at
+                            ? ' · ' +
+                              dateLabel(a.reminder_claimed_at) +
+                              ' ' +
+                              clock(a.reminder_claimed_at) +
+                              (a.reminder_hours_before
+                                ? ' (' + a.reminder_hours_before + ' h antes)'
+                                : '')
+                            : '')
                         : 'WhatsApp: sin autorización'}
                   </small>
                 )}
@@ -1201,12 +1261,32 @@ export default function App() {
       </>
     );
   }
+  if (page === 'landing' && !demo && !site)
+    return (
+      <div className="login-wrap">
+        {slug && (site === null || siteError) ? (
+          <div className="login-card">
+            <h1>Página no disponible</h1>
+            <p className="muted">
+              {siteError
+                ? 'No pudimos cargarla. Revisa tu conexión y vuelve a intentarlo.'
+                : 'Revisa la dirección o contacta directamente a la clínica.'}
+            </p>
+            <Button sx={{ mt: 2 }} onClick={() => navigate('login')}>
+              Acceso del equipo
+            </Button>
+          </div>
+        ) : (
+          <CircularProgress />
+        )}
+      </div>
+    );
   if (page === 'landing')
     return (
       <Landing
         demo={demo}
-        clinic={clinic}
-        services={demo ? data.services : publicServices}
+        clinic={demo ? clinic : site!.clinic}
+        services={demo ? data.services : site!.services}
         data={data}
         navigate={navigate}
         onDemoBooking={(client, p, newAppointment) => {
@@ -1231,7 +1311,7 @@ export default function App() {
     return (
       <Login
         demo={demo}
-        clinic={clinic}
+        clinic={site?.clinic || clinic}
         onBack={() => navigate('landing')}
         onLogin={async (email, password) => {
           if (demo) {
@@ -1273,6 +1353,19 @@ export default function App() {
         </div>
       </div>
     );
+  const allowed = page === 'Clínicas' ? isSuper : canAccess(role, page);
+  const hasPublicPage = clinic.plan === 'completo' && role !== 'super';
+  const openPublic = () => {
+    if (demo) navigate('landing');
+    else window.open('/c/' + clinic.slug, '_blank', 'noopener');
+  };
+  async function enterClinic(id: string | null) {
+    const { error } = await supabase!.rpc('enter_clinic', { p_clinic: id });
+    if (error) throw Error(errText(error));
+    setRole('');
+    setAccessVersion((v) => v + 1);
+    navigate(id ? 'Resumen' : 'Clínicas');
+  }
   const sidebarContent = (
     <>
       <div className="brand">
@@ -1280,7 +1373,9 @@ export default function App() {
       </div>
       <p className="sidebar-caption">ESPACIO DE TRABAJO</p>
       {nav
-        .filter((x) => canAccess(role, x.label))
+        .filter((x) =>
+          x.label === 'Clínicas' ? isSuper : canAccess(role, x.label),
+        )
         .map(({ Icon, label }) => (
           <Tooltip key={label} title={collapsed ? label : ''} placement="right">
             <button
@@ -1321,7 +1416,9 @@ export default function App() {
           <b>{clinic.name}</b>
           <small>{userName}</small>
           <small>
-            {role === 'admin'
+            {isSuper
+              ? 'Todas las clínicas'
+              : role === 'admin'
               ? 'Administrador'
               : role === 'vet'
                 ? 'Veterinario'
@@ -1342,16 +1439,18 @@ export default function App() {
         slotProps={{ paper: { className: 'sidebar mobile-sidebar' } }}
       >
         {sidebarContent}
-        <Button
-          className="mobile-public-link"
-          endIcon={<ArrowOutward />}
-          onClick={() => {
-            setMenuOpen(false);
-            navigate('landing');
-          }}
-        >
-          Ver página pública
-        </Button>
+        {hasPublicPage && (
+          <Button
+            className="mobile-public-link"
+            endIcon={<ArrowOutward />}
+            onClick={() => {
+              setMenuOpen(false);
+              openPublic();
+            }}
+          >
+            Ver página pública
+          </Button>
+        )}
       </Drawer>
       <main>
         <header className="topbar">
@@ -1378,13 +1477,20 @@ export default function App() {
             <span className="muted">{page}</span>
           </span>
           <div>
-            <Button
-              className="public-link"
-              endIcon={<ArrowOutward />}
-              onClick={() => navigate('landing')}
-            >
-              Ver página pública
-            </Button>
+            {isSuper && role !== 'super' && (
+              <Button onClick={() => void enterClinic(null).catch((e) => setSnack(errText(e)))}>
+                Salir de la clínica
+              </Button>
+            )}
+            {hasPublicPage && (
+              <Button
+                className="public-link"
+                endIcon={<ArrowOutward />}
+                onClick={openPublic}
+              >
+                Ver página pública
+              </Button>
+            )}
             <ColorModeToggle />
             <IconButton aria-label="Cerrar sesión" onClick={logout}>
               <Logout />
@@ -1392,6 +1498,13 @@ export default function App() {
           </div>
         </header>
         <div className="page">
+          {cashier && (
+            <CashReminder
+              data={data}
+              hours={clinic.hours}
+              onGo={page === 'Caja' ? undefined : () => navigate('Caja')}
+            />
+          )}
           <div className="page-heading">
             <div>
               <p className="eyebrow">
@@ -1407,6 +1520,7 @@ export default function App() {
                       {
                         Usuarios:
                           'Administra el acceso de cada integrante del equipo.',
+                        Clínicas: 'Crea clínicas, cambia su plan y entra a su sistema.',
                         Configuración:
                           'Nombre, logo, dirección y horario de tu veterinaria.',
                         Citas: 'Organiza cada visita y su seguimiento.',
@@ -1432,6 +1546,7 @@ export default function App() {
               'Gastos',
               'Reportes',
               'Servicios',
+              'Clínicas',
             ].includes(page) &&
               !editingClient &&
               canAccess(role, page) && (
@@ -1483,7 +1598,7 @@ export default function App() {
               <CircularProgress size={20} /> Actualizando registros…
             </div>
           )}
-          {!canAccess(role, page) ? (
+          {!allowed ? (
             <Alert severity="warning">
               Tu perfil no tiene acceso a esta sección.
             </Alert>
@@ -1506,11 +1621,14 @@ export default function App() {
                 await persist('services', row, id);
               }}
             />
+          ) : page === 'Clínicas' ? (
+            <Clinics currentId={clinic.id} onEnter={enterClinic} />
           ) : page === 'Configuración' ? (
             // Remount once the stored profile arrives so the form starts from it.
             <Settings
-              key={String(clinicLoaded)}
+              key={clinic.id}
               demo={demo}
+              data={data}
               clinic={clinic}
               onChange={setClinic}
             />
